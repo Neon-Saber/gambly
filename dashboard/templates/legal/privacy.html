@@ -20,7 +20,7 @@
 
 <h2>What the bot reads but doesn't keep</h2>
 <ul>
-  <li><b>message content</b>, only for moderation: the staff message logs and ticket transcripts below. commands are slash commands, buttons or an @mention, and chat XP only counts that you sent a message, never what it says. message content isn't saved by the bot.</li>
+  <li><b>message content</b>, only for moderation: automod checks new and edited messages for scam links (fake nitro / steam gift sites), the same message spammed across channels and mass pings. if one trips it, the message is deleted and a copy goes to the private staff mod log inside Discord. plus the staff message logs and ticket transcripts below. commands are slash commands, buttons or an @mention, and chat XP only counts that you sent a message, never what it says. message content isn't saved by the bot.</li>
   <li>if staff turn on message logs, edits and deletions are posted to a private staff channel <b>inside Discord</b>. ticket transcripts are uploaded to a staff channel in Discord when a ticket closes. neither is stored outside Discord by the bot.</li>
   <li><b>server members and roles</b>, for welcome messages, the member counter, finding people for commands, staff ranks and handing out roles. avatars are shown in some embeds.</li>
 </ul>
@@ -43,7 +43,7 @@
     <tr><td>Google Fonts</td><td>serves the fonts on dashboard pages. your browser contacts Google for them, so Google sees your IP address and browser details</td></tr>
   </tbody>
 </table>
-<p>data may be stored in {{ ph('regions the Upstash, Oracle and Render services are set to') }}. we don't sell your data, use it for ads, share it with anyone else, or use it to train AI.</p>
+<p>data is stored with Upstash, Oracle Cloud and Render, on servers that may be outside your country. we don't sell your data, use it for ads, share it with anyone else, or use it to train AI.</p>
 
 <h2>How long it's kept</h2>
 <p>game data and levels stay until you delete them, staff reset them, or the operator removes them. warnings stay until staff clear them, even if you delete your other data. login sessions end after 7 days or when you log out. the activity log only keeps its newest 500 lines.</p>

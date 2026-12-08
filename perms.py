@@ -12,7 +12,7 @@ TIERS = {
 
 MOD_TIERS = {
     "warn": 1, "warnings": 1, "mute": 1, "unmute": 1, "purge": 1, "add-to-ticket": 1,
-    "slowmode": 2,
+    "slowmode": 2, "automod": 1,
     "kick": 3, "lock": 3, "unlock": 3,
     "clearwarns": 4,
     "ban": 5, "unban": 5,

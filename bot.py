@@ -1157,7 +1157,7 @@ bot.casino = _types.SimpleNamespace(
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
-             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.server_setup", "cogs.staff", "cogs.vices"):
+             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices"):
     try:
         bot.load_extension(_ext)
         print(f"loaded {_ext}")

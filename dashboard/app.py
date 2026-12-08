@@ -53,23 +53,22 @@ LEGAL_PAGES = [
     ("acceptable-use", "Acceptable Use", "what you can't do with the bot or the dashboard"),
     ("refunds", "Payments & Refunds", "there's nothing to buy, and what that means"),
 ]
-LEGAL_UPDATED = "24 November 2026"
+LEGAL_UPDATED = "8 December 2026"
 
 
 @app_routes.app_context_processor
 def site_context():
     u = current_user()
     contact = os.getenv("PRIVACY_CONTACT", "").strip()
-    operator = os.getenv("OPERATOR_NAME", "").strip()
-    todo = lambda t: Markup('<span class="todo">[') + t + Markup(']</span>')
+    operator = os.getenv("OPERATOR_NAME", "").strip() or "Neon! (@neon.saber on Discord)"
     return {
-        "who": operator or todo("operator name, set OPERATOR_NAME"),
-        "reach": (Markup('<a href="mailto:{0}">{0}</a>').format(contact) if contact else todo("contact email, set PRIVACY_CONTACT")),
+        "who": operator,
+        "reach": (Markup('<a href="mailto:{0}">{0}</a>').format(contact) if contact else "message Neon! (@neon.saber) on Discord"),
         "bot_name": os.getenv("BOT_NAME", "Gambly"),
         "me": u,
         "me_admin": is_bot_admin() if u else False,
         "contact": os.getenv("PRIVACY_CONTACT", "").strip(),
-        "operator": os.getenv("OPERATOR_NAME", "").strip(),
+        "operator": operator,
         "legal_pages": LEGAL_PAGES,
         "legal_updated": LEGAL_UPDATED,
         "asset_v": "g2",

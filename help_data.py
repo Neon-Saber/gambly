@@ -54,7 +54,7 @@ HELP_TEXT = (
     "**roles**\n"
     "grab colors, pings and pronouns from the buttons in the roles channel\n\n"
     "**security · trial+** (`/mod`)\n"
-    "`warn` · `warnings` · `mute` · `unmute` · `purge` · `ticket-add` · `ranks`\n"
+    "`warn` · `warnings` · `mute` · `unmute` · `purge` · `ticket-add` · `ranks` · `automod` (head+ flips it on/off)\n"
     "mutes max 1h and purges max 25 until security\n\n"
     "**security · junior+**\n"
     "`slowmode`\n\n"
