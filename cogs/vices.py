@@ -11,11 +11,29 @@ import store
 import vices as vx
 from casino_kit import Kit, bar
 
-ALLOW = {"help", "balance", "profile", "stats", "status", "vstatus", "revive", "deletemydata", "report",
+ALLOW = {"help", "balance", "profile", "stats", "status", "vstatus", "revive", "rehab", "deletemydata", "report",
          "Report Message", "close-ticket", "leaderboard", "rank", "levels", "games", "achievements",
          "inventory", "shop", "vshop", "collection"}
 STAFF_TOPS = {"mod", "casino", "admin", "owner", "setup"}
 ITEM_CHOICES = list(vx.ITEMS)
+HABIT_ICON = {"drug": "💊", "alcohol": "🍺", "nicotine": "🚬"}
+
+
+def pick(item):
+    item = (item or "").lower().strip().replace(" ", "_")
+    item = vx.OLD_KEYS.get(item, item)
+    if item in vx.ITEMS:
+        return item
+    for k, it in vx.ITEMS.items():
+        if it["label"].lower().replace(" ", "_") == item:
+            return k
+    return None
+
+
+def organ_line(n):
+    n = int(n)
+    tag = "fine" if n >= 80 else "worn" if n >= 60 else "damaged" if n >= 30 else "failing"
+    return f"{bar(n, 100)} {n}/100 · {tag}"
 
 
 class Denied(commands.CheckFailure):
@@ -117,22 +135,37 @@ class Vices(commands.Cog):
         return True
 
     async def _shop(self, ctx):
-        e = discord.Embed(title="🍸 the back room", color=0x9B59B6,
-                          description="everything here is made up and only does game stuff. "
-                                      "using things builds addiction, and using too much too fast can put you in hospital.")
+        e = discord.Embed(title="🍸 the back room", color=0x2B2D31,
+                          description="nothing here is real, it all just messes with your game stats.\n"
+                                      "every hit builds a habit. stop cold and the withdrawal bites. drink too much and your "
+                                      "liver pays for it, smoke and your lungs do. push it too far and you end up in hospital.")
         for kind, label in (("drug", "💊 pills & powders"), ("alcohol", "🍺 drinks"), ("smoke", "🚬 smokes"), ("vape", "💨 vapes")):
-            lines = [f"{it['emoji']} **{it['label']}** `{key}` · {self.kit.chips(it['price'])}\n{it['blurb']}"
-                     for key, it in vx.ITEMS.items() if it["kind"] == kind]
-            e.add_field(name=f"{label} (one every {vx.KIND_WAIT[kind] // 60}m)", value="\n".join(lines), inline=False)
-        e.set_footer(text="/vice buy <item> · /vice use <item> · /vice status")
+            lines = []
+            for key, it in vx.ITEMS.items():
+                if it["kind"] != kind:
+                    continue
+                cost = []
+                if it.get("liver"):
+                    cost.append("liver")
+                if it.get("lungs"):
+                    cost.append("lungs")
+                if it["strain"] >= 25:
+                    cost.append("heavy")
+                lines.append(f"{it['emoji']} **{it['label']}** · {self.kit.chips(it['price'])}\n"
+                             f"╰ {it['blurb']}" + (f" · *hits: {', '.join(cost)}*" if cost else ""))
+            e.add_field(name=f"{label} · one every {vx.KIND_WAIT[kind] // 60}m", value="\n".join(lines), inline=False)
+        e.add_field(name="🏥 rehab", value=f"`/vice rehab` halves every habit and patches your organs up. "
+                    f"costs 5% of your wallet ({self.kit.chips(vx.REHAB_MIN)} min, {self.kit.chips(vx.REHAB_CAP)} max) "
+                    f"and keeps you clean for {vx.REHAB_SECS // 3600}h", inline=False)
+        e.set_footer(text="/vice buy · /vice use · /vice status · /vice rehab")
         await self.kit.reply(ctx, embed=e)
 
     async def _buy(self, ctx, item, qty):
         space = self.c.get_space(ctx)
         if await self.off_reply(ctx, space):
             return
-        item = (item or "").lower().strip()
-        if item not in vx.ITEMS:
+        item = pick(item)
+        if not item:
             return await self.kit.reply(ctx, content="not on the menu, check `/vice shop`", ephemeral=True)
         if self.c.is_banned(ctx.author, space):
             return await self.kit.reply(ctx, content="you're banned from the economy here", ephemeral=True)
@@ -156,6 +189,9 @@ class Vices(commands.Cog):
         def fn(a):
             out.update(vx.use(a, item))
             out["bal"] = a["bal"]
+            v = vx.get(a)
+            out["addict"] = v["addict"][vx.ITEMS[item]["habit"]]
+            out["organs"] = dict(v["organs"])
         await self.kit.with_account(space, member, fn)
         if out.get("error"):
             return out["error"]
@@ -165,15 +201,25 @@ class Vices(commands.Cog):
             return (f"🚑 you used **{it['label']}** one too many times and collapsed. you got rushed to hospital "
                     f"and you're out of the game for **{fmt_left(vx.DEATH_SECS)}**. the bill took {self.kit.chips(out['lost'])}.\n"
                     f"a friend can `/revive` you sooner.")
-        return (f"{it['emoji']} you used **{it['label']}**: {it['blurb']}."
-                + (f"\n⚠️ your body's struggling, {out['risk'] * 100:.0f}% risk on that one. ease off for a bit." if out["risk"] else ""))
+        lines = [f"{it['emoji']} you used **{it['label']}**: {it['blurb']}."]
+        if out["risk"]:
+            lines.append(f"⚠️ your body's struggling, {out['risk'] * 100:.0f}% risk on that one. ease off for a bit.")
+        if out["addict"] >= 70:
+            lines.append(f"🪝 you're properly hooked on {vx.HABITS[it['habit']]} now. `/vice rehab` exists")
+        elif out["addict"] >= 40:
+            lines.append(f"🪝 you're starting to need {vx.HABITS[it['habit']]}. go too long without and you'll feel it")
+        if it.get("liver") and out["organs"]["liver"] < 60:
+            lines.append("🫀 your liver's taking a beating, overdoses are more likely now")
+        if it.get("lungs") and out["organs"]["lungs"] < 60:
+            lines.append("🫁 you're coughing a lot, everything takes longer")
+        return "\n".join(lines)
 
     async def _use(self, ctx, item):
         space = self.c.get_space(ctx)
         if await self.off_reply(ctx, space):
             return
-        item = (item or "").lower().strip()
-        if item not in vx.ITEMS:
+        item = pick(item)
+        if not item:
             return await self.kit.reply(ctx, content="not a thing you can use, check `/vice shop`", ephemeral=True)
         econ = self.c.loadEcon(self.c.econ_file_for(space))
         a = self.c.acct(econ, space, ctx.author)
@@ -195,21 +241,40 @@ class Vices(commands.Cog):
         now = time.time()
         v = vx.tick(a, now)
         m = vx.mods(a, now)
-        e = discord.Embed(title=f"🩺 {who.display_name}", color=0x95A5A6 if v["dead_until"] > now else 0x2ECC71)
-        if v["dead_until"] > now:
+        dead = v["dead_until"] > now
+        worst = max(v["addict"].values())
+        low = min(v["organs"].values())
+        color = 0x4F545C if dead else 0xE74C3C if worst >= 70 or low < 30 else 0xF1C40F if worst >= 40 or low < 60 else 0x2ECC71
+        e = discord.Embed(title=f"🩺 {who.display_name}'s health", color=color)
+        if dead:
             e.description = f"💀 **dead** ({v['cause']}), back in {fmt_left(v['dead_until'] - now)}"
-        e.add_field(name="addiction", value=f"{bar(int(v['addict']), 100)} {int(v['addict'])}/100", inline=False)
+        elif v["rehab_until"] > now:
+            e.description = f"🏥 in rehab for another {fmt_left(v['rehab_until'] - now)}. no vices till then"
+        wd = vx.withdrawals(v, now)
+        habits = []
+        for h, lvl in v["addict"].items():
+            if lvl < 1:
+                continue
+            tag = " · **withdrawal**" if h in wd else ""
+            habits.append(f"{HABIT_ICON[h]} {vx.HABITS[h]} {bar(int(lvl), 100)} {int(lvl)}{tag}")
+        e.add_field(name="habits", value="\n".join(habits) or "clean", inline=False)
+        e.add_field(name="🫀 liver", value=organ_line(v["organs"]["liver"]), inline=True)
+        e.add_field(name="🫁 lungs", value=organ_line(v["organs"]["lungs"]), inline=True)
+        extra = vx.liver_extra(v, now)
+        r = vx.risk(v["strain"], extra)
         e.add_field(name="strain", value=f"{bar(int(min(v['strain'], 100)), 100)} {int(v['strain'])}"
-                    + (f" · {vx.risk(v['strain']) * 100:.0f}% risk now" if vx.risk(v["strain"]) else ""), inline=False)
+                    + (f" · {r * 100:.0f}% risk now" if r else ""), inline=False)
         if v["drunk"]:
-            e.add_field(name="drunk", value="🍺" * v["drunk"], inline=True)
+            e.add_field(name="drunk", value="🍺" * v["drunk"] + (" · don't do crime like this" if v["drunk"] >= vx.CRASH_FROM else ""), inline=True)
         fx = [f"{x['label']} · {fmt_left(x['until'] - now)}" for x in v["effects"]]
         e.add_field(name="active", value="\n".join(fx) or "nothing", inline=True)
+        if len(v["grind"]) >= vx.BURNOUT_AT - 3:
+            e.add_field(name="😮‍💨 running on empty", value=f"{len(v['grind'])} shifts in the last 3h. take a break or you'll burn out", inline=False)
         shown = {k: m[k] for k in ("luck", "earn", "beg", "cd")}
         e.add_field(name="right now", value=(f"luck {shown['luck'] * 100:+.0f}% · earnings x{shown['earn']:.2f} · "
                                              f"beg x{shown['beg']:.2f} · cooldowns x{shown['cd']:.2f}"), inline=False)
         if who == ctx.author:
-            inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {k} x{n}" for k, n in v["inv"].items() if k in vx.ITEMS)
+            inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {vx.ITEMS[k]['label']} x{n}" for k, n in v["inv"].items() if k in vx.ITEMS)
             e.add_field(name="stash", value=inv or "empty", inline=False)
         e.set_footer(text=f"deaths: {v['deaths']}")
         await self.kit.reply(ctx, embed=e, ephemeral=who == ctx.author and isinstance(ctx, discord.ApplicationContext))
@@ -252,6 +317,26 @@ class Vices(commands.Cog):
         self.c.log_event(space.name, f"{ctx.author.display_name} revived {target.display_name}" + (" (staff)" if staff else ""))
         await self.kit.reply(ctx, content=f"💉 {ctx.author.mention} brought {target.mention} back to life"
                                           + ("" if staff else f" ({self.kit.chips(vx.REVIVE_COST)} in supplies)"))
+
+    async def _rehab(self, ctx):
+        space = self.c.get_space(ctx)
+        if await self.off_reply(ctx, space):
+            return
+        out = {}
+
+        def fn(a):
+            out.update(vx.rehab(a))
+            out["bal"] = a["bal"]
+        await self.kit.with_account(space, ctx.author, fn)
+        if out.get("error"):
+            return await self.kit.reply(ctx, content=out["error"], ephemeral=True)
+        self.c.log_event(space.name, f"{ctx.author.display_name} checked into rehab ({self.kit.chips(out['cost'])})")
+        e = discord.Embed(title="🏥 checked into rehab", color=0x3498DB,
+                          description=f"it's not easy but you're doing it. every habit is cut in half, your liver and lungs "
+                                      f"get some rest, and you're off everything for **{vx.REHAB_SECS // 3600}h**.")
+        e.add_field(name="cost", value=self.kit.chips(out["cost"]), inline=True)
+        e.add_field(name="wallet", value=self.kit.chips(out["bal"]), inline=True)
+        await self.kit.reply(ctx, embed=e)
 
     async def _toggle(self, ctx, on):
         if not self.c.need_guild(ctx):
@@ -322,9 +407,13 @@ class Vices(commands.Cog):
     async def use(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES)):
         await self._use(ctx, item)
 
-    @vice.command(name="status", description="addiction, strain, effects and whether you're dead")
+    @vice.command(name="status", description="habits, liver, lungs, effects and whether you're dead")
     async def status(self, ctx, user: Option(discord.Member, "who", required=False) = None):
         await self._status(ctx, user)
+
+    @vice.command(name="rehab", description="get clean: halves your habits and heals your organs")
+    async def rehab(self, ctx):
+        await self._rehab(ctx)
 
     @vice.command(name="toggle", description="turn vices on or off for this server (floor manager+)")
     async def toggle(self, ctx, state: Option(str, "on or off", choices=["on", "off"])):
@@ -346,9 +435,13 @@ class Vices(commands.Cog):
     async def vuse_cmd(self, ctx, item: str):
         await self._use(ctx, item)
 
-    @commands.command(name="vstatus", aliases=["health"], help="addiction, strain, effects and whether you're dead")
+    @commands.command(name="vstatus", aliases=["health"], help="habits, liver, lungs, effects and whether you're dead")
     async def vstatus_cmd(self, ctx, user: discord.Member = None):
         await self._status(ctx, user)
+
+    @commands.command(name="rehab", help="get clean: halves your habits and heals your organs")
+    async def rehab_cmd(self, ctx):
+        await self._rehab(ctx)
 
     @commands.command(name="revive", help="bring a dead player back")
     async def revive_cmd(self, ctx, user: discord.Member):

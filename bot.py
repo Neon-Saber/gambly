@@ -1511,9 +1511,11 @@ async def do_work(ctx):
         briefcase_note += " (midas touch, doubled!)"
     a["bal"] += earned
     a["last_work"] = time.time()
+    burnt = vices.grind(a)
     save(econ, econ_file_for(space))
     jobs = ["waited tables", "walked some dogs", "did food delivery", "mowed a lawn", "fixed someone's pc"]
-    await reply(ctx, content=f"you {random.choice(jobs)} and earned {chips(earned)}{briefcase_note}. bal: {chips(a['bal'])}")
+    await reply(ctx, content=f"you {random.choice(jobs)} and earned {chips(earned)}{briefcase_note}. bal: {chips(a['bal'])}"
+                + ("\n😮‍💨 you've been grinding nonstop and burnt out. earnings are down 25% for the next hour, go touch grass" if burnt else ""))
 
 
 @bot.slash_command(name="work", description="work a small job for some chips")
@@ -1537,6 +1539,15 @@ async def do_crime(ctx):
         await reply(ctx, content=f"lay low for {m}m before pulling something else", ephemeral=True)
         return
     a["last_crime"] = time.time()
+    crashed = vices.drunk_crash(a)
+    if crashed is not None:
+        save(econ, econ_file_for(space))
+        log_event(space.name, f"{ctx.author.display_name} crashed the getaway car drunk")
+        await reply(ctx, content=f"🚑 you were way too drunk to be driving the getaway car and wrapped it round a lamppost. "
+                                 f"you're in hospital for {vices.DEATH_SECS // 60}m and the bill took {chips(crashed)}. "
+                                 f"someone can `/revive` you sooner")
+        return
+    vices.grind(a)
     used_dice = bool(a.get("lucky_dice"))
     if used_dice:
         a["lucky_dice"] = False

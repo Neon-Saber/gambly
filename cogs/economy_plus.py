@@ -319,6 +319,7 @@ class EconomyPlus(commands.Cog):
             col = a.setdefault('collection', {})
             col[name] = col.get(name, 0) + 1
             bump_quests(a, str(ctx.author.id), "gather")
+            out["burnt"] = vices.grind(a)
             out.update(name=name, emoji=emoji, value=value, rarity=rarity, bal=a['bal'], count=col[name])
         await self.kit.with_account(space, ctx.author, fn)
         if 'left' in out:
@@ -328,6 +329,8 @@ class EconomyPlus(commands.Cog):
                           description=f"you {verb} **{out['emoji']} {out['name']}** ({out['rarity']})\n"
                                       f"sold for {self.kit.chips(out['value'])} · you've found {out['count']} of these\n"
                                       f"wallet: {self.kit.chips(out['bal'])}")
+        if out.get("burnt"):
+            e.add_field(name="😮‍💨 burnt out", value="you've been grinding nonstop. earnings are down 25% for an hour, take a break")
         await self.kit.reply(ctx, embed=e)
 
     @gather.command(name='fish', description='go fishing - loot sells instantly (10m cooldown)')
