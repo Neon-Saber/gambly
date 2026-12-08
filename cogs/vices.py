@@ -136,12 +136,12 @@ class Vices(commands.Cog):
         return True
 
     async def _shop(self, ctx):
-        e = discord.Embed(title="🍸 Sal's back room", color=0x2B2D31,
+        e = discord.Embed(title="🍸 The Back Room", color=0x2B2D31,
                           description="it all messes with your stats.\n"
                                       "everything builds a habit, and quitting cold means withdrawal. booze eats your liver, "
                                       "smokes eat your lungs, and if you go too hard too fast you wake up in the hospital.")
-        for kind, label in (("drug", "💊 the hard stuff"), ("weed", "🌿 the green"), ("alcohol", "🍺 the bar"), ("smoke", "🚬 smokes"),
-                            ("vape", "💨 vapes"), ("pouch", "🫧 pouches"), ("patch", "🩹 quitting")):
+        for kind, label in (("drug", "💊 pills & powder"), ("weed", "🌿 weed"), ("alcohol", "🍺 liquor"), ("smoke", "🚬 cigarettes"),
+                            ("vape", "💨 vape shop"), ("pouch", "🫧 nicotine"), ("patch", "🩹 getting clean")):
             lines = []
             for key, it in vx.ITEMS.items():
                 if it["kind"] != kind:
@@ -157,10 +157,10 @@ class Vices(commands.Cog):
                              f"╰ {it['blurb']}" + (f" · *costs you: {', '.join(cost)}*" if cost else ""))
             if lines:
                 e.add_field(name=f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself", value="\n".join(lines), inline=False)
-        e.add_field(name="🧠 the fine print", value="the more hooked you are, the less each hit does (down to 60%). drugs and smokes "
-                    "take the edge off your stress, then it comes back worse later. buying the hard stuff or weed has a small chance "
+        e.add_field(name="🧠 side effects", value="the more hooked you are, the less each hit does (down to 60%). drugs and smokes "
+                    "take the edge off your stress, then it comes back worse later. buying pills, powder or weed has a small chance "
                     "the cops are watching: stash seized, fine on top", inline=False)
-        e.add_field(name="🏥 rehab", value=f"`/vice rehab` cuts every habit in half and patches your organs up. "
+        e.add_field(name="🏥 treatment", value=f"`/vice rehab` cuts every habit in half and patches your organs up. "
                     f"costs 5% of your wallet ({self.kit.chips(vx.REHAB_MIN)} min, {self.kit.chips(vx.REHAB_CAP)} max) "
                     f"and keeps you clean for {vx.REHAB_SECS // 3600}h whether you like it or not", inline=False)
         e.set_footer(text="/vice buy · /vice use · /vice status · /vice rehab")
@@ -172,7 +172,7 @@ class Vices(commands.Cog):
             return
         item = pick(item)
         if not item:
-            return await self.kit.reply(ctx, content="Sal doesn't carry that. check `/vice shop`", ephemeral=True)
+            return await self.kit.reply(ctx, content="the Back Room doesn't carry that. check `/vice shop`", ephemeral=True)
         if self.c.is_banned(ctx.author, space):
             return await self.kit.reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         out = {}
@@ -186,13 +186,13 @@ class Vices(commands.Cog):
         if isinstance(out["err"], dict):
             b = out["err"]
             self.c.log_event(space.name, f"{ctx.author.display_name} got busted buying {item} (fined {b['fine']:,})")
-            return await self.kit.reply(ctx, content=(f"🚓 Sal's back room was a sting. cops took your {qty}x **{it['label']}** "
+            return await self.kit.reply(ctx, content=(f"🚓 the Back Room was a sting. cops took your {qty}x **{it['label']}** "
                                                       f"({self.kit.chips(b['cost'])} gone) and fined you {self.kit.chips(b['fine'])} on top. "
                                                       f"wallet: {self.kit.chips(out['bal'])}"))
         if out["err"]:
             return await self.kit.reply(ctx, content=out["err"], ephemeral=True)
         self.c.log_event(space.name, f"{ctx.author.display_name} bought {qty}x {item} ({self.kit.chips(it['price'] * qty)})")
-        await self.kit.reply(ctx, content=f"{it['emoji']} Sal slides you {qty}x **{it['label']}** for {self.kit.chips(it['price'] * qty)}. no receipt. "
+        await self.kit.reply(ctx, content=f"{it['emoji']} your plug slides you {qty}x **{it['label']}** for {self.kit.chips(it['price'] * qty)}. no receipt. "
                                           f"you've got {out['have']} now. wallet: {self.kit.chips(out['bal'])}")
 
     async def do_use(self, member, space, item):
@@ -384,8 +384,8 @@ class Vices(commands.Cog):
             self.c.get_guild_cfg(cfg, ctx.guild)["vices_enabled"] = on
             self.c.saveCfg(cfg)
         self.c.log_event(ctx.guild.name, f"{ctx.author.display_name} turned vices {'on' if on else 'off'}")
-        await self.kit.reply(ctx, content=("vices are **on**. the back room is open" if on else
-                                           "vices are **off**. the back room's closed, nobody can buy or use anything, and the dead get to play again"))
+        await self.kit.reply(ctx, content=("vices are **on**. the Back Room is open" if on else
+                                           "vices are **off**. the Back Room's closed, nobody can buy or use anything, and the dead get to play again"))
 
     async def _crisis(self, ctx):
         if random.random() >= vx.CRISIS_CHANCE or ctx.command is None:
@@ -430,7 +430,7 @@ class Vices(commands.Cog):
     async def on_command_completion(self, ctx):
         await self._crisis(ctx)
 
-    @vice.command(name="shop", description="Sal's back room. booze, smokes and drugs")
+    @vice.command(name="shop", description="the Back Room. booze, smokes and drugs")
     async def shop(self, ctx):
         await self._shop(ctx)
 
@@ -459,7 +459,7 @@ class Vices(commands.Cog):
     async def revive(self, ctx, user: Option(discord.Member, "who")):
         await self._revive(ctx, user)
 
-    @commands.command(name="vshop", aliases=["vices"], help="Sal's back room. booze, smokes and drugs")
+    @commands.command(name="vshop", aliases=["vices"], help="the Back Room. booze, smokes and drugs")
     async def vshop_cmd(self, ctx):
         await self._shop(ctx)
 

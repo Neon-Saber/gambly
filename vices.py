@@ -5,49 +5,50 @@ import life
 import mind
 
 ITEMS = {
-    "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Blue Static", "emoji": "❄️",
+    "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Blue Dream", "emoji": "❄️",
               "effect": "luck", "power": 0.12, "mins": 30, "addict": 12, "strain": 35,
               "blurb": "+12% on /crime and /rob for 30m. you'll feel invincible. you aren't"},
-    "overdrive": {"kind": "drug", "habit": "drug", "price": 900, "label": "Grindset Pills", "emoji": "💊",
+    "overdrive": {"kind": "drug", "habit": "drug", "price": 900, "label": "Wake-Ups", "emoji": "💊",
                   "effect": "earn", "power": 0.30, "mins": 30, "addict": 15, "strain": 40,
                   "blurb": "+30% from /work, /crime and gathering for 30m. sleep is for the poor"},
-    "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Twitch Gum", "emoji": "⚡",
+    "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Jolt Gum", "emoji": "⚡",
                "effect": "cd", "power": 0.30, "mins": 45, "addict": 8, "strain": 25,
                "blurb": "cooldowns 30% shorter for 45m. you can hear colors"},
-    "kush": {"kind": "weed", "habit": "drug", "price": 220, "label": "Couch Lock Kush", "emoji": "🌿",
+    "kush": {"kind": "weed", "habit": "drug", "price": 220, "label": "Reggie", "emoji": "🌿",
              "effect": "beg", "power": 0.25, "mins": 45, "addict": 4, "strain": 8, "lungs": 1, "relief": 15, "rebound": 4,
              "blurb": "+25% from /beg for 45m and you stop caring about your problems. they're still there"},
-    "shrooms": {"kind": "drug", "habit": "drug", "price": 500, "label": "Gas Station Mushrooms", "emoji": "🍄",
+    "shrooms": {"kind": "drug", "habit": "drug", "price": 500, "label": "Shrooms", "emoji": "🍄",
                 "effect": "luck", "power": 0.08, "mins": 40, "addict": 3, "strain": 20, "relief": 10, "rebound": 3, "trip": 0.2,
                 "blurb": "+8% on /crime and /rob for 40m. or a bad trip and -8%. the mushrooms decide"},
-    "lager": {"kind": "alcohol", "habit": "alcohol", "price": 120, "label": "Gas Station Lager", "emoji": "🍺",
+    "lager": {"kind": "alcohol", "habit": "alcohol", "price": 120, "label": "Icehouse", "emoji": "🍺",
               "effect": "beg", "power": 0.50, "mins": 20, "addict": 3, "strain": 10, "drunk": 1, "liver": 2,
               "blurb": "+50% from /beg for 20m. liquid confidence, mostly liquid"},
-    "whiskey": {"kind": "alcohol", "habit": "alcohol", "price": 350, "label": "Bottom-Shelf Whiskey", "emoji": "🥃",
+    "whiskey": {"kind": "alcohol", "habit": "alcohol", "price": 350, "label": "Well Whiskey", "emoji": "🥃",
                 "effect": "earn", "power": 0.15, "mins": 30, "addict": 5, "strain": 18, "drunk": 2, "liver": 5,
                 "blurb": "+15% earnings for 30m. tastes like a tire fire"},
-    "cigarette": {"kind": "smoke", "habit": "nicotine", "price": 80, "label": "Loosie", "emoji": "🚬",
+    "cigarette": {"kind": "smoke", "habit": "nicotine", "price": 80, "label": "Single", "emoji": "🚬",
                   "effect": "cd", "power": 0.10, "mins": 20, "addict": 5, "strain": 6, "lungs": 3, "relief": 4, "rebound": 2,
                   "blurb": "cooldowns 10% shorter for 20m. bummed off a guy outside the gas station"},
-    "cigar": {"kind": "smoke", "habit": "nicotine", "price": 400, "label": "Corner Store Cigar", "emoji": "🟤",
+    "cigar": {"kind": "smoke", "habit": "nicotine", "price": 400, "label": "Backwoods", "emoji": "🟤",
               "effect": "luck", "power": 0.04, "mins": 30, "addict": 3, "strain": 8, "lungs": 4, "relief": 6, "rebound": 1,
               "blurb": "+4% success for 30m. you feel like a mob boss. you look like a guy with a cigar"},
-    "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Blue Razz Vape", "emoji": "💨",
+    "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Blue Razz", "emoji": "💨",
              "effect": "cd", "power": 0.15, "mins": 30, "addict": 4, "strain": 5, "lungs": 1.5,
              "relief": 3, "rebound": 2,
              "blurb": "cooldowns 15% shorter for 30m. smells like a candy factory exploded"},
-    "pouch": {"kind": "pouch", "habit": "nicotine", "price": 180, "label": "Lip Pillows", "emoji": "🫧",
+    "pouch": {"kind": "pouch", "habit": "nicotine", "price": 180, "label": "Nic Pouches", "emoji": "🫧",
               "effect": "cd", "power": 0.12, "mins": 25, "addict": 6, "strain": 3, "relief": 3, "rebound": 2,
               "blurb": "cooldowns 12% shorter for 25m. no smoke, no smell, gums slowly giving up"},
-    "patch": {"kind": "patch", "habit": None, "price": 300, "label": "Nicotine Patch", "emoji": "🩹",
+    "patch": {"kind": "patch", "habit": None, "price": 300, "label": "Nic Patch", "emoji": "🩹",
               "effect": None, "power": 0, "mins": 360, "addict": 0, "strain": 0, "quit": "nicotine", "cut": 12,
               "blurb": "no nic fits for 6h and your nicotine habit drops by 12. the boring way to quit, and it works"},
 }
 OLD_KEYS = {"neon_dust": "frost", "lucky_pills": "overdrive", "rush_gum": "jitter", "beer": "lager"}
-OLD_LABELS = {"cheap_lager": "lager", "static": "frost", "pills": "overdrive", "gum": "jitter", "loosie": "cigarette",
+OLD_LABELS = {"blue_static": "frost", "grindset_pills": "overdrive", "twitch_gum": "jitter", "gas_station_mushrooms": "shrooms", "couch_lock_kush": "kush", "gas_station_lager": "lager", "bottom_shelf_whiskey": "whiskey", "corner_store_cigar": "cigar", "blue_razz_vape": "vape", "lip_pillows": "pouch", "nicotine_patch": "patch", "weed": "kush", "pouches": "pouch", "nic_pouch": "pouch",
+              "cheap_lager": "lager", "static": "frost", "pills": "overdrive", "gum": "jitter", "loosie": "cigarette",
               "smoke": "cigarette", "cig": "cigarette", "booze": "whiskey", "beer": "lager"}
 KIND_WAIT = {"drug": 600, "weed": 300, "alcohol": 180, "smoke": 120, "vape": 120, "pouch": 90, "patch": 3600}
-KIND_LABEL = {"drug": "the hard stuff", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
+KIND_LABEL = {"drug": "pills and powder", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
               "pouch": "another pouch", "patch": "a new patch"}
 TOLERANCE_AT = 250
 TOLERANCE_FLOOR = 0.6
@@ -244,7 +245,7 @@ def organ_hits(v, now):
 
 def mods(a, now=None):
     now = now or time.time()
-    out = {"luck": 0.0, "earn": 1.0 + life.earn_bonus(a), "beg": 1.0, "cd": 1.0, "notes": []}
+    out = {"luck": 0.0, "earn": 1.0 + life.earn_bonus(a) + a.get("turf_b", 0), "beg": 1.0, "cd": 1.0, "notes": []}
     v = peek(a)
     if not v:
         return out

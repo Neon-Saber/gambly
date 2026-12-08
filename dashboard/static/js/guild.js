@@ -282,7 +282,7 @@ RENDER.players = function () {
       <label class="sr" for="p-find">search players</label>
       <input type="search" id="p-find" placeholder="search by name or id" value="${esc(PLAYERS.q)}">
       <div class="pill-set" role="group" aria-label="filter">
-        ${[['all', 'everyone'], ['debt', 'in debt'], ['banned', 'banned'], ['managers', 'managers'], ['rebirthed', 'rebirthed'], ['dead', 'dead'], ['taken', 'taken']].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${PLAYERS.filter === k}">${l}</button>`).join('')}
+        ${[['all', 'everyone'], ['debt', 'in debt'], ['banned', 'banned'], ['managers', 'managers'], ['rebirthed', 'rebirthed'], ['dead', 'dead'], ['taken', 'taken'], ['gang', 'in a gang']].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${PLAYERS.filter === k}">${l}</button>`).join('')}
       </div>
       <span class="count" id="p-count"></span>
     </div>
@@ -328,7 +328,7 @@ function drawPlayers() {
   if (!body) return;
   const f = PLAYERS.filter;
   const keep = (u) => (f === 'all') || (f === 'debt' && (u.loan_owed > 0 || u.bal < 0)) || (f === 'banned' && u.is_banned) || (f === 'managers' && u.is_manager) || (f === 'rebirthed' && u.rebirths > 0)
-    || (f === 'dead' && u.life && u.life.dead) || (f === 'taken' && u.life && u.life.partner);
+    || (f === 'dead' && u.life && u.life.dead) || (f === 'taken' && u.life && u.life.partner) || (f === 'gang' && u.life && u.life.gang);
   const val = (u) => ({ name: u.name.toLowerCase(), bal: u.bal, bank: u.bank, total: u.bal + u.bank, loan: u.loan_owed, rebirths: u.rebirths, stress: (u.life && u.life.stress) || 0 }[PLAYERS.sort]);
   const list = STATE.users.filter((u) => keep(u) && (!PLAYERS.q || (u.name + ' ' + u.id).toLowerCase().includes(PLAYERS.q)))
     .sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * PLAYERS.dir);
@@ -521,6 +521,7 @@ function lifeCell(u) {
   if (L.dead) bits.push(`<span class="tag red" title="${esc(L.cause || '')}">dead</span>`);
   if (L.mood === 'depressed') bits.push('<span class="tag">depressed</span>');
   else if (L.mood === 'overwhelmed' || L.mood === 'anxious') bits.push(`<span class="tag">${L.mood}</span>`);
+  if (L.gang) bits.push(`<span class="tag">[${esc(L.gang)}]</span>`);
   if (L.partner) bits.push(`<span class="tag gold">${L.rel === 'married' ? 'married to' : 'dating'} ${esc(L.partner)}</span>`);
   return bits.join(' ') || '<span class="sub">·</span>';
 }

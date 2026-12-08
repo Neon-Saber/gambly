@@ -98,7 +98,7 @@ def site_context():
         "operator": operator,
         "legal_pages": LEGAL_PAGES,
         "legal_updated": LEGAL_UPDATED,
-        "asset_v": "g4",
+        "asset_v": "g5",
     }
 
 
@@ -336,7 +336,8 @@ def api_guild(gid):
             lifeinfo = {"stress": int(m.get("stress", 0) or 0),
                         "mood": ("depressed" if m.get("episode_until", 0) > now else mind.word(m.get("stress", 0) or 0)) if m else None,
                         "partner": L["name"] if L else None, "rel": L["status"] if L else None,
-                        "dead": vices.is_dead(u, now), "cause": (u.get("vices") or {}).get("cause") or None}
+                        "dead": vices.is_dead(u, now), "cause": (u.get("vices") or {}).get("cause") or None,
+                        "gang": ((g_econ.get("gangs") or {}).get(u.get("gang")) or {}).get("tag")}
         except Exception:
             lifeinfo = {}
         users.append({

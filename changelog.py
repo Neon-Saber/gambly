@@ -1,4 +1,13 @@
 ENTRIES = [
+    {"at": "2026-12-08.05", "title": "the hoodlum life update", "lines": [
+        "gangs are here. `/gang create` one for 25,000 chips, pick a name and a 2-4 letter tag, and `/gang invite` your crew (12 max)",
+        "`/gang job` sends the crew out every 4 hours. the bigger the crew the bigger the score, but sometimes somebody talks and bail comes out of the stash",
+        "`/gang war` lets the leader go after another gang every 6 hours. win and you take 10% of their stash and a piece of their turf",
+        "every piece of turf is +1% earnings for the whole gang, up to +10%",
+        "`/gang deposit` and `/gang withdraw` for the shared stash, `/gang promote` to make officers, `/gang info` and `/gang list` to see who runs the city",
+        "the vice shop got renamed. it's The Back Room now, and the stock got real names: Blue Dream, Wake-Ups, Reggie, Icehouse, Backwoods, Nic Pouches and more. old names still work",
+        "every slash command works typed now too. `!stocks sell`, `!play cups`, `!mod warn`, `!gang war`, all of it",
+    ]},
     {"at": "2026-12-08.04", "title": "your body can quit on you", "lines": [
         "let your liver or lungs hit zero and they fail. you're dead for 30 minutes and the hospital takes its cut",
         "going way too hard on a body that's already wrecked can give you a heart attack",

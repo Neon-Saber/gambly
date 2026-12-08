@@ -17,6 +17,7 @@ import cog_utils as cu
 import store
 import vices
 import life
+import gangs
 import love
 import mind
 from cogs.moderation import load_warnings, save_warnings
@@ -806,6 +807,11 @@ def acct(econ, guild, member):
                 u[k] = True
         love.tick(u, g["users"], uid)
         mind.tick(u)
+        tb = gangs.bonus(g, u)
+        if tb:
+            u["turf_b"] = tb
+        else:
+            u.pop("turf_b", None)
         if u["bal"] + u["bank"] >= 10000:
             award(u, "high_roller", "High Roller", g["name"])
     return g["users"][uid]
@@ -1190,7 +1196,7 @@ bot.casino = _types.SimpleNamespace(
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
-             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.reallife", "cogs.heart", "cogs.updates", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices"):
+             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.reallife", "cogs.heart", "cogs.updates", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices", "cogs.gangs", "cogs.typed"):
     try:
         bot.load_extension(_ext)
         print(f"loaded {_ext}")
@@ -2682,6 +2688,8 @@ async def do_rebirth(ctx):
     for k in ("life", "love", "mind"):
         if isinstance(a.get(k), dict):
             fresh[k] = a[k]
+    if a.get("gang"):
+        fresh["gang"] = a["gang"]
     if new_count == 1:
         award(fresh, "rebirth", "Born Again", space.name)
     if new_count == 5:

@@ -54,9 +54,15 @@ HELP_TEXT = (
     "wrecks your liver, smoking wrecks your lungs, and too much too fast lands you in the hospital. doing crime hammered "
     "can kill you, and grinding nonstop burns you out. rehab cuts your habits in half and patches you up. "
     "dead players sit out 30m unless someone uses `revive <user>`. and every so often, a midlife crisis hits. "
-    "the more hooked you are the less each hit does, mushrooms can go bad, buying the hard stuff can get you busted, "
+    "the more hooked you are the less each hit does, mushrooms can go bad, buying pills, powder or weed can get you busted, "
     "and a `/vice buy patch` is how you quit nicotine without the shakes. let your liver or lungs hit zero and they give out, "
     "and going way too hard on a wrecked body can stop your heart\n\n"
+    "**gangs**\n"
+    "`/gang create <name> <tag>` (25,000 chips) · `/gang invite @user` · `/gang leave` · `/gang kick @user` · `/gang promote @user` · "
+    "`/gang demote @user` · `/gang deposit <amt>` · `/gang withdraw <amt>` · `/gang job` · `/gang war <gang>` · `/gang info [gang]` · `/gang list` - "
+    "run a crew of up to 12. jobs every 4h fill the shared stash (bigger crew, bigger score, but they can go bad). "
+    "the leader can start a turf war every 6h. winners take 10% of the losing stash and a piece of turf, and every piece "
+    "of turf is +1% earnings for everyone in the gang (up to +10%). officers recruit, kick, call jobs and touch the stash\n\n"
     "**head & heart**\n"
     "`/mind status` · `/mind therapy` · `/mind rest` · `/mind meds` · `/mind talk @user` - you've got a stress meter now. "
     "losing streaks, big losses, debt, late IOUs, withdrawal and breakups push it up. stay stressed and you get anxious "
@@ -101,7 +107,7 @@ HELP_TEXT = (
 GROUPS = [
     ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "side hustles", "stocks", "real life", "your data"]),
     ("games", "Games", "everyone", ["classic games", "/play games", "multiplayer"]),
-    ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices", "head & heart"]),
+    ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices", "gangs", "head & heart"]),
     ("server", "Server", "members of the main server", ["social", "levels", "tickets & reports", "roles"]),
     ("security", "Security staff", "trial security and up", ["security"]),
     ("staff", "Casino staff & admins", "dealers, floor managers and up", ["casino staff", "admin", "rules for staff"]),
