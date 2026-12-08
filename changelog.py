@@ -1,4 +1,16 @@
 ENTRIES = [
+    {"at": "2026-12-08.03", "title": "head, heart and harder habits", "lines": [
+        "you have a stress meter now. losing streaks, big losses, debt, late IOUs, withdrawal and breakups all push it up",
+        "stay stressed and you get anxious (cooldowns 15% longer). stay overwhelmed for hours and a depressive episode hits for a couple of days (earn and beg 25% less)",
+        "`/mind status` to check on yourself, `/mind therapy` and `/mind rest` to bring it down, `/mind meds` to soften the bad days, `/mind talk` to vent to someone",
+        "`/date ask` someone out, `/date night` and `/date gift` to keep the spark alive, `/date breakup` when it's over",
+        "`/marry propose` with a plastic, silver or diamond ring. married couples earn 5% more and stress fades twice as fast. `/marry divorce` costs you both lawyer fees",
+        "`/partner` shows who someone's with and how it's going",
+        "new in Sal's back room: weed, mushrooms (watch for bad trips), cigars, nicotine pouches and nicotine patches to actually quit",
+        "the more hooked you are, the less each hit does. drugs and smokes take the edge off stress, then it comes back worse",
+        "buying the hard stuff or weed can get you busted: stash seized and a fine on top",
+        "every staff tool has a typed version now: `!ranks`, `!role give @someone @role`, `!setup restyle`, `!setup onboarding`",
+    ]},
     {"at": "2026-12-08.02", "title": "update posts", "lines": [
         "`/whatsnew` shows the latest changes to the bot",
         "staff can pick a channel with `/updates channel` and every new update gets posted there by itself",

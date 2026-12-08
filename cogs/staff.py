@@ -11,6 +11,13 @@ MOVED = ["kick", "ban", "unban", "mute", "unmute", "warn", "warnings", "clearwar
          "addchips", "removechips", "banuser", "unbanuser", "reset", "setbalance", "setannounce", "forgive", "giveaway"]
 
 
+def pfx(ctx):
+    async def respond(content=None, ephemeral=False, **kw):
+        return await ctx.send(content, **kw)
+    ctx.respond = respond
+    return ctx
+
+
 async def gate(ctx, cmd):
     if ctx.guild is None:
         await ctx.respond("that only works in the main server", ephemeral=True)
@@ -130,6 +137,22 @@ class Staff(commands.Cog):
     async def ticket_add(self, ctx, member: Option(discord.Member, "who")):
         if await gate(ctx, "add-to-ticket"):
             await self.bot.get_cog("Tickets")._do_add_to_ticket(ctx, member)
+
+    @commands.command(name="ranks", aliases=["staffranks"])
+    async def ranks_p(self, ctx):
+        await self.ranks.callback(self, pfx(ctx))
+
+    @commands.group(name="role", invoke_without_command=True)
+    async def role_p(self, ctx):
+        await ctx.send(f"`{ctx.prefix}role give @someone @role` or `{ctx.prefix}role take @someone @role`")
+
+    @role_p.command(name="give", aliases=["add"])
+    async def role_give_p(self, ctx, member: discord.Member, *, role: discord.Role):
+        await self._role(pfx(ctx), member, role, True)
+
+    @role_p.command(name="take", aliases=["remove"])
+    async def role_take_p(self, ctx, member: discord.Member, *, role: discord.Role):
+        await self._role(pfx(ctx), member, role, False)
 
     @mod.command(name="ranks", description="the staff ladder and what each rank can do")
     async def ranks(self, ctx):

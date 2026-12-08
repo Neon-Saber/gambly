@@ -53,7 +53,17 @@ HELP_TEXT = (
     "and pills that juice your stats for a while. every one builds a habit, and quitting cold means withdrawal. booze "
     "wrecks your liver, smoking wrecks your lungs, and too much too fast lands you in the hospital. doing crime hammered "
     "can kill you, and grinding nonstop burns you out. rehab cuts your habits in half and patches you up. "
-    "dead players sit out 30m unless someone uses `revive <user>`. and every so often, a midlife crisis hits\n\n"
+    "dead players sit out 30m unless someone uses `revive <user>`. and every so often, a midlife crisis hits. "
+    "the more hooked you are the less each hit does, mushrooms can go bad, buying the hard stuff can get you busted, "
+    "and a `/vice buy patch` is how you quit nicotine without the shakes\n\n"
+    "**head & heart**\n"
+    "`/mind status` · `/mind therapy` · `/mind rest` · `/mind meds` · `/mind talk @user` - you've got a stress meter now. "
+    "losing streaks, big losses, debt, late IOUs, withdrawal and breakups push it up. stay stressed and you get anxious "
+    "(longer cooldowns), stay overwhelmed long enough and a depressive episode hits (you earn less for a couple of days). "
+    "therapy, rest, meds, talking to people and a good relationship all bring it down\n"
+    "`/date ask @user` · `/date night [cheap|nice|fancy]` · `/date gift <amt>` · `/date breakup` · `/marry propose <ring>` · "
+    "`/marry divorce` · `/partner [user]` - all pretend. a partner makes stress fade faster, marriage adds +5% earnings, "
+    "the spark fades unless you go out, and divorce lawyers bill you both\n\n"
     "**social** (main server only)\n"
     "`give <user> <amt>` · `rob <user>` · `bounty <user> <amt>` · `bounties` · `leaderboard` · `debtors`\n\n"
     "**levels**\n"
@@ -90,7 +100,7 @@ HELP_TEXT = (
 GROUPS = [
     ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "side hustles", "stocks", "real life", "your data"]),
     ("games", "Games", "everyone", ["classic games", "/play games", "multiplayer"]),
-    ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices"]),
+    ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices", "head & heart"]),
     ("server", "Server", "members of the main server", ["social", "levels", "tickets & reports", "roles"]),
     ("security", "Security staff", "trial security and up", ["security"]),
     ("staff", "Casino staff & admins", "dealers, floor managers and up", ["casino staff", "admin", "rules for staff"]),

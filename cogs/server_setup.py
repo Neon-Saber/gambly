@@ -1172,6 +1172,19 @@ class ServerSetup(commands.Cog):
     @commands.command(name="setup")
     @commands.has_permissions(administrator=True)
     async def setup_cmd(self, ctx, style: str = sl.DEFAULT_STYLE, icons: str = sl.DEFAULT_THEME, games: str = "grouped"):
+        if style == "onboarding":
+            return await ctx.send(await self.apply_onboarding(ctx.guild))
+        if style in ("restyle", "preview"):
+            w = ctx.message.content.split()[2:]
+            st = w[0].lower() if w else ""
+            if st not in sl.STYLES or st == "custom":
+                return await ctx.send(f"`{ctx.prefix}setup {style} <style> [icons]`. styles: " + ", ".join(f"`{k}`" for k in sl.STYLES if k != "custom"))
+            ic = w[1].lower() if len(w) > 1 and w[1].lower() in sl.THEMES else None
+            if style == "preview":
+                gl = w[2].lower() if len(w) > 2 and w[2].lower() in GAME_CHOICES else "grouped"
+                return await ctx.send(embed=preview_embed(st, None, gl, ic or sl.DEFAULT_THEME))
+            async with ctx.typing():
+                return await ctx.send(await self.restyle(ctx.guild, st, None, ic, None, None))
         if style == "roles":
             ch = ctx.message.channel_mentions[0] if ctx.message.channel_mentions else None
             grp = " ".join(w for w in ctx.message.content.split()[2:] if not w.startswith("<#"))

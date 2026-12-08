@@ -8,10 +8,11 @@ from discord.ext import commands
 import config_schema as cfgschema
 import perms
 import store
+import mind as md
 import vices as vx
 from casino_kit import Kit, bar
 
-ALLOW = {"help", "balance", "profile", "stats", "status", "vstatus", "revive", "rehab", "deletemydata", "report",
+ALLOW = {"mind", "therapy", "rest", "meds", "partner", "relationship", "help", "balance", "profile", "stats", "status", "vstatus", "revive", "rehab", "deletemydata", "report",
          "Report Message", "close-ticket", "leaderboard", "rank", "levels", "games", "achievements",
          "inventory", "shop", "vshop", "collection"}
 STAFF_TOPS = {"mod", "casino", "admin", "owner", "setup"}
@@ -139,7 +140,8 @@ class Vices(commands.Cog):
                           description="none of this is real. it just screws with your game stats.\n"
                                       "everything builds a habit, and quitting cold means withdrawal. booze eats your liver, "
                                       "smokes eat your lungs, and if you go too hard too fast you wake up in the hospital.")
-        for kind, label in (("drug", "💊 the hard stuff"), ("alcohol", "🍺 the bar"), ("smoke", "🚬 smokes"), ("vape", "💨 vapes")):
+        for kind, label in (("drug", "💊 the hard stuff"), ("weed", "🌿 the green"), ("alcohol", "🍺 the bar"), ("smoke", "🚬 smokes"),
+                            ("vape", "💨 vapes"), ("pouch", "🫧 pouches"), ("patch", "🩹 quitting")):
             lines = []
             for key, it in vx.ITEMS.items():
                 if it["kind"] != kind:
@@ -153,7 +155,11 @@ class Vices(commands.Cog):
                     cost.append("hits hard")
                 lines.append(f"{it['emoji']} **{it['label']}** · {self.kit.chips(it['price'])}\n"
                              f"╰ {it['blurb']}" + (f" · *costs you: {', '.join(cost)}*" if cost else ""))
-            e.add_field(name=f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself", value="\n".join(lines), inline=False)
+            if lines:
+                e.add_field(name=f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself", value="\n".join(lines), inline=False)
+        e.add_field(name="🧠 the fine print", value="the more hooked you are, the less each hit does (down to 60%). drugs and smokes "
+                    "take the edge off your stress, then it comes back worse later. buying the hard stuff or weed has a small chance "
+                    "the cops are watching: stash seized, fine on top", inline=False)
         e.add_field(name="🏥 rehab", value=f"`/vice rehab` cuts every habit in half and patches your organs up. "
                     f"costs 5% of your wallet ({self.kit.chips(vx.REHAB_MIN)} min, {self.kit.chips(vx.REHAB_CAP)} max) "
                     f"and keeps you clean for {vx.REHAB_SECS // 3600}h whether you like it or not", inline=False)
@@ -176,9 +182,15 @@ class Vices(commands.Cog):
             out["bal"] = a["bal"]
             out["have"] = vx.get(a)["inv"].get(item, 0)
         await self.kit.with_account(space, ctx.author, fn)
+        it = vx.ITEMS[item]
+        if isinstance(out["err"], dict):
+            b = out["err"]
+            self.c.log_event(space.name, f"{ctx.author.display_name} got busted buying {item} (fined {b['fine']:,})")
+            return await self.kit.reply(ctx, content=(f"🚓 Sal's back room was a sting. cops took your {qty}x **{it['label']}** "
+                                                      f"({self.kit.chips(b['cost'])} gone) and fined you {self.kit.chips(b['fine'])} on top. "
+                                                      f"wallet: {self.kit.chips(out['bal'])}"))
         if out["err"]:
             return await self.kit.reply(ctx, content=out["err"], ephemeral=True)
-        it = vx.ITEMS[item]
         self.c.log_event(space.name, f"{ctx.author.display_name} bought {qty}x {item} ({self.kit.chips(it['price'] * qty)})")
         await self.kit.reply(ctx, content=f"{it['emoji']} Sal slides you {qty}x **{it['label']}** for {self.kit.chips(it['price'] * qty)}. no receipt. "
                                           f"you've got {out['have']} now. wallet: {self.kit.chips(out['bal'])}")
@@ -190,7 +202,7 @@ class Vices(commands.Cog):
             out.update(vx.use(a, item))
             out["bal"] = a["bal"]
             v = vx.get(a)
-            out["addict"] = v["addict"][vx.ITEMS[item]["habit"]]
+            out["addict"] = v["addict"].get(vx.ITEMS[item]["habit"] or "nicotine", 0)
             out["organs"] = dict(v["organs"])
         await self.kit.with_account(space, member, fn)
         if out.get("error"):
@@ -201,7 +213,15 @@ class Vices(commands.Cog):
             return (f"🚑 one more **{it['label']}** was one too many. you hit the floor and woke up in the ER. "
                     f"you're out for **{fmt_left(vx.DEATH_SECS)}**, and the ambulance ride alone cost {self.kit.chips(out['lost'])}.\n"
                     f"if you have friends, they can `/revive` you sooner.")
-        lines = [f"{it['emoji']} **{it['label']}**: {it['blurb']}."]
+        if out.get("patch"):
+            return (f"{it['emoji']} patch is on. no nic fits for {it['mins'] // 60}h, and your nicotine habit is down to "
+                    f"**{int(out['addict'])}**. keep going, it gets easier")
+        if out.get("bad_trip"):
+            lines = [f"{it['emoji']} **bad trip.** the walls are breathing and they don't like you. -{abs(out['power']) * 100:.0f}% success for {it['mins']}m"]
+        else:
+            lines = [f"{it['emoji']} **{it['label']}**: {it['blurb']}."]
+        if out.get("weak") and not out.get("bad_trip"):
+            lines.append(f"📉 you've built up a tolerance. it only hit about {out['power'] / it['power'] * 100:.0f}% as hard")
         if out["risk"]:
             lines.append(f"⚠️ your heart's doing something weird. that was a {out['risk'] * 100:.0f}% risk. maybe sit down for a bit")
         if out["addict"] >= 70:
@@ -276,6 +296,9 @@ class Vices(commands.Cog):
         if who == ctx.author:
             inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {vx.ITEMS[k]['label']} x{n}" for k, n in v["inv"].items() if k in vx.ITEMS)
             e.add_field(name="stash", value=inv or "empty. probably for the best", inline=False)
+        mm = md.tick(a, now)
+        e.add_field(name="🧠 head", value=f"{bar(int(mm['stress']), 100)} {int(mm['stress'])} · {md.word(mm['stress'])}"
+                    + (" · **depressive episode**" if md.in_episode(mm, now) else "") + " · `/mind` for more", inline=False)
         e.set_footer(text=f"times you've died: {v['deaths']}")
         await self.kit.reply(ctx, embed=e, ephemeral=who == ctx.author and isinstance(ctx, discord.ApplicationContext))
 

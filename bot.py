@@ -17,6 +17,8 @@ import cog_utils as cu
 import store
 import vices
 import life
+import love
+import mind
 from cogs.moderation import load_warnings, save_warnings
 
 TOKEN = os.getenv("DISCORD_TOKEN", "PUT_YOUR_BOT_TOKEN_HERE")
@@ -426,6 +428,7 @@ def check_bet_badges(a, guild_name, bet_amount, bal_before, net):
         award(a, "whale", "Whale", guild_name)
     if bal_before <= 50 and a["bal"] >= 2000:
         award(a, "comeback_kid", "Back From the Dead", guild_name)
+    mind.on_bet(a, bet_amount, bal_before, net)
     if net > 0:
         a["win_streak"] = a.get("win_streak", 0) + 1
         if a["win_streak"] >= 5:
@@ -776,6 +779,8 @@ def acct(econ, guild, member):
         check_loan(u, g["name"])
         check_investments(u, g["name"])
         life.tick(u, g["users"], lambda t: log_event(g["name"], t))
+        love.tick(u, g["users"], uid)
+        mind.tick(u)
         if u["bal"] + u["bank"] >= 10000:
             award(u, "high_roller", "High Roller", g["name"])
     return g["users"][uid]
@@ -1160,7 +1165,7 @@ bot.casino = _types.SimpleNamespace(
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
-             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.reallife", "cogs.updates", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices"):
+             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.reallife", "cogs.heart", "cogs.updates", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices"):
     try:
         bot.load_extension(_ext)
         print(f"loaded {_ext}")
@@ -2649,8 +2654,9 @@ async def do_rebirth(ctx):
     fresh = new_acct(kept_name)
     fresh["rebirths"] = new_count
     fresh["badges"] = kept_badges
-    if isinstance(a.get("life"), dict):
-        fresh["life"] = a["life"]
+    for k in ("life", "love", "mind"):
+        if isinstance(a.get(k), dict):
+            fresh[k] = a[k]
     if new_count == 1:
         award(fresh, "rebirth", "Born Again", space.name)
     if new_count == 5:

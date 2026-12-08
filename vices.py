@@ -2,6 +2,7 @@ import random
 import time
 
 import life
+import mind
 
 ITEMS = {
     "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Blue Static", "emoji": "❄️",
@@ -13,6 +14,12 @@ ITEMS = {
     "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Twitch Gum", "emoji": "⚡",
                "effect": "cd", "power": 0.30, "mins": 45, "addict": 8, "strain": 25,
                "blurb": "cooldowns 30% shorter for 45m. you can hear colors"},
+    "kush": {"kind": "weed", "habit": "drug", "price": 220, "label": "Couch Lock Kush", "emoji": "🌿",
+             "effect": "beg", "power": 0.25, "mins": 45, "addict": 4, "strain": 8, "lungs": 1, "relief": 15, "rebound": 4,
+             "blurb": "+25% from /beg for 45m and you stop caring about your problems. they're still there"},
+    "shrooms": {"kind": "drug", "habit": "drug", "price": 500, "label": "Gas Station Mushrooms", "emoji": "🍄",
+                "effect": "luck", "power": 0.08, "mins": 40, "addict": 3, "strain": 20, "relief": 10, "rebound": 3, "trip": 0.2,
+                "blurb": "+8% on /crime and /rob for 40m. or a bad trip and -8%. the mushrooms decide"},
     "lager": {"kind": "alcohol", "habit": "alcohol", "price": 120, "label": "Gas Station Lager", "emoji": "🍺",
               "effect": "beg", "power": 0.50, "mins": 20, "addict": 3, "strain": 10, "drunk": 1, "liver": 2,
               "blurb": "+50% from /beg for 20m. liquid confidence, mostly liquid"},
@@ -20,17 +27,32 @@ ITEMS = {
                 "effect": "earn", "power": 0.15, "mins": 30, "addict": 5, "strain": 18, "drunk": 2, "liver": 5,
                 "blurb": "+15% earnings for 30m. tastes like a tire fire"},
     "cigarette": {"kind": "smoke", "habit": "nicotine", "price": 80, "label": "Loosie", "emoji": "🚬",
-                  "effect": "cd", "power": 0.10, "mins": 20, "addict": 5, "strain": 6, "lungs": 3,
+                  "effect": "cd", "power": 0.10, "mins": 20, "addict": 5, "strain": 6, "lungs": 3, "relief": 4, "rebound": 2,
                   "blurb": "cooldowns 10% shorter for 20m. bummed off a guy outside the gas station"},
+    "cigar": {"kind": "smoke", "habit": "nicotine", "price": 400, "label": "Corner Store Cigar", "emoji": "🟤",
+              "effect": "luck", "power": 0.04, "mins": 30, "addict": 3, "strain": 8, "lungs": 4, "relief": 6, "rebound": 1,
+              "blurb": "+4% success for 30m. you feel like a mob boss. you look like a guy with a cigar"},
     "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Blue Razz Vape", "emoji": "💨",
              "effect": "cd", "power": 0.15, "mins": 30, "addict": 4, "strain": 5, "lungs": 1.5,
+             "relief": 3, "rebound": 2,
              "blurb": "cooldowns 15% shorter for 30m. smells like a candy factory exploded"},
+    "pouch": {"kind": "pouch", "habit": "nicotine", "price": 180, "label": "Lip Pillows", "emoji": "🫧",
+              "effect": "cd", "power": 0.12, "mins": 25, "addict": 6, "strain": 3, "relief": 3, "rebound": 2,
+              "blurb": "cooldowns 12% shorter for 25m. no smoke, no smell, gums slowly giving up"},
+    "patch": {"kind": "patch", "habit": None, "price": 300, "label": "Nicotine Patch", "emoji": "🩹",
+              "effect": None, "power": 0, "mins": 360, "addict": 0, "strain": 0, "quit": "nicotine", "cut": 12,
+              "blurb": "no nic fits for 6h and your nicotine habit drops by 12. the boring way to quit, and it works"},
 }
 OLD_KEYS = {"neon_dust": "frost", "lucky_pills": "overdrive", "rush_gum": "jitter", "beer": "lager"}
 OLD_LABELS = {"cheap_lager": "lager", "static": "frost", "pills": "overdrive", "gum": "jitter", "loosie": "cigarette",
               "smoke": "cigarette", "cig": "cigarette", "booze": "whiskey", "beer": "lager"}
-KIND_WAIT = {"drug": 600, "alcohol": 180, "smoke": 120, "vape": 120}
-KIND_LABEL = {"drug": "the hard stuff", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape"}
+KIND_WAIT = {"drug": 600, "weed": 300, "alcohol": 180, "smoke": 120, "vape": 120, "pouch": 90, "patch": 3600}
+KIND_LABEL = {"drug": "the hard stuff", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
+              "pouch": "another pouch", "patch": "a new patch"}
+TOLERANCE_AT = 250
+TOLERANCE_FLOOR = 0.6
+BUST_CHANCE = 0.04
+BUST_FINE = 2
 HABITS = {"drug": "drugs", "alcohol": "alcohol", "nicotine": "nicotine"}
 
 ADDICT_DECAY_PER_HOUR = 2.0
@@ -188,7 +210,10 @@ def withdrawals(v, now):
     drop = (now - v["addict_t"]) / 3600 * ADDICT_DECAY_PER_HOUR if v.get("addict_t") else 0
     if v.get("rehab_until", 0) > now:
         return out
+    patched = any(e.get("src") == "patch" and e.get("until", 0) > now for e in v.get("effects", []))
     for h, w in WITHDRAWAL.items():
+        if h == "nicotine" and patched:
+            continue
         lvl = max(0.0, addict.get(h, 0) - drop)
         if lvl < 40 or now - last.get(h, 0) < WITHDRAWAL_AFTER:
             continue
@@ -220,7 +245,7 @@ def mods(a, now=None):
     if not v:
         return out
     for e in v.get("effects", []):
-        if e.get("until", 0) <= now:
+        if e.get("until", 0) <= now or not e.get("effect"):
             continue
         p = e.get("power", 0)
         if e["effect"] == "luck":
@@ -254,6 +279,7 @@ def mods(a, now=None):
         out["cd"] += hits["cd"]
         out["beg"] -= hits["beg"]
         out["notes"].append("bad lungs")
+    mind.apply(a, out, now)
     for k, (lo, hi) in CAPS.items():
         out[k] = min(hi, max(lo, out[k]))
     return out
@@ -287,6 +313,8 @@ def check_use(a, item, now=None):
         return f"you're in rehab for another {int((v['rehab_until'] - now) // 60) + 1}m. drink your apple juice"
     if v["inv"].get(item, 0) <= 0:
         return f"you don't have any {ITEMS[item]['label']}. your guy's at `/vice buy`"
+    if ITEMS[item].get("quit") and any(e.get("src") == "patch" and e.get("until", 0) > now for e in v["effects"]):
+        return "you've already got a patch on. two patches isn't quitting twice as fast, it's just nausea"
     kind = ITEMS[item]["kind"]
     left = v["last"].get(kind, 0) + KIND_WAIT[kind] - now
     if left > 0:
@@ -305,8 +333,16 @@ def use(a, item, now=None, roll=None):
     if v["inv"][item] <= 0:
         v["inv"].pop(item)
     v["last"][it["kind"]] = now
+    if it.get("quit"):
+        h = it["quit"]
+        v["addict"][h] = max(0.0, v["addict"][h] - it["cut"])
+        v["effects"] = [e for e in v["effects"] if e.get("src") != "patch"]
+        v["effects"].append({"src": "patch", "label": it["label"], "effect": None, "power": 0, "until": now + it["mins"] * 60})
+        return {"item": item, "risk": 0, "patch": True, "power": 0}
+    before = v["addict"][it["habit"]]
+    power = it["power"] * max(TOLERANCE_FLOOR, 1 - before / TOLERANCE_AT)
     v["last_use"][it["habit"]] = now
-    v["addict"][it["habit"]] = min(100.0, v["addict"][it["habit"]] + it["addict"])
+    v["addict"][it["habit"]] = min(100.0, before + it["addict"])
     v["strain"] += it["strain"]
     if it.get("liver"):
         v["organs"]["liver"] = max(0.0, v["organs"]["liver"] - it["liver"])
@@ -316,12 +352,17 @@ def use(a, item, now=None, roll=None):
         v["drunk"] = min(DRUNK_MAX, v["drunk"] + it["drunk"])
         v["drunk_t"] = now
         v["peak_drunk"] = max(v["peak_drunk"], v["drunk"])
+    label = it["label"]
+    bad = bool(it.get("trip")) and random.random() < it["trip"]
+    if bad:
+        power, label = -power, "bad trip"
     v["effects"] = [e for e in v["effects"] if e.get("src") != item]
-    v["effects"].append({"src": item, "label": it["label"], "effect": it["effect"], "power": it["power"],
+    v["effects"].append({"src": item, "label": label, "effect": it["effect"], "power": power,
                          "until": now + it["mins"] * 60})
+    mind.substance(a, it.get("relief", 0) * (0 if bad else 1), it.get("rebound", 0) + (8 if bad else 0), now)
     p = risk(v["strain"], liver_extra(v, now))
     roll = random.random() if roll is None else roll
-    out = {"item": item, "risk": p}
+    out = {"item": item, "risk": p, "power": power, "weak": before >= 40, "bad_trip": bad}
     if p and roll < p:
         out["overdose"] = True
         out["lost"] = kill(a, "overdose", now)
@@ -354,7 +395,7 @@ def revive(a, now=None):
     return True
 
 
-def buy(a, item, qty):
+def buy(a, item, qty, roll=None):
     it = ITEMS[item]
     cost = it["price"] * qty
     if qty < 1 or qty > 20:
@@ -363,6 +404,11 @@ def buy(a, item, qty):
         return f"that's {cost:,} chips and your wallet says no"
     v = get(a)
     a["bal"] -= cost
+    roll = random.random() if roll is None else roll
+    if it["kind"] in ("drug", "weed") and roll < BUST_CHANCE:
+        fine = life.fine(a, cost * BUST_FINE)
+        mind.bump(a, 10)
+        return {"bust": True, "fine": fine, "cost": cost}
     v["inv"][item] = v["inv"].get(item, 0) + qty
     return None
 
