@@ -95,6 +95,9 @@ def in_episode(m, now):
 def tick(a, now=None):
     now = now or time.time()
     m = get(a)
+    if a.get("mind_off"):
+        m["t"] = now
+        return m
     if not m["t"]:
         m["t"] = now
         return m
@@ -134,7 +137,14 @@ def state(a, now=None):
 
 def apply(a, out, now):
     m = a.get("mind")
-    if not isinstance(m, dict):
+    if not isinstance(m, dict) or a.get("mind_off"):
+        m = None
+    if m is None:
+        import love
+        b = love.earn_bonus(a, now)
+        if b:
+            out["earn"] += b
+            out["notes"].append("happily married")
         return
     medded = m.get("meds_until", 0) > now
     k = 0.5 if medded else 1.0
@@ -155,6 +165,8 @@ def apply(a, out, now):
 
 
 def substance(a, relief, rebound, now=None):
+    if a.get("mind_off"):
+        return
     m = tick(a, now)
     m["stress"] -= relief
     m["rebound"] += rebound
@@ -162,6 +174,8 @@ def substance(a, relief, rebound, now=None):
 
 
 def on_bet(a, amount, bal_before, net, roll=None):
+    if a.get("mind_off"):
+        return
     m = get(a)
     if net < 0:
         m["lose_streak"] += 1

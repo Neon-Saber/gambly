@@ -41,6 +41,9 @@ class _LockedSessions:
             return None
 
 import cog_utils as cu
+import love
+import mind
+import vices
 import server_layout as sl
 
 from . import data as d
@@ -95,7 +98,7 @@ def site_context():
         "operator": operator,
         "legal_pages": LEGAL_PAGES,
         "legal_updated": LEGAL_UPDATED,
-        "asset_v": "g3",
+        "asset_v": "g4",
     }
 
 
@@ -324,8 +327,18 @@ def api_guild(gid):
     g_cfg = None if is_personal else d.guild_cfg(cfg, gid)
 
     users = []
+    now = time.time()
     for uid, u in g_econ.get("users", {}).items():
         loan = u.get("loan")
+        try:
+            m = u.get("mind") if isinstance(u.get("mind"), dict) else {}
+            L = love.peek(u)
+            lifeinfo = {"stress": int(m.get("stress", 0) or 0),
+                        "mood": ("depressed" if m.get("episode_until", 0) > now else mind.word(m.get("stress", 0) or 0)) if m else None,
+                        "partner": L["name"] if L else None, "rel": L["status"] if L else None,
+                        "dead": vices.is_dead(u, now), "cause": (u.get("vices") or {}).get("cause") or None}
+        except Exception:
+            lifeinfo = {}
         users.append({
             "id": uid,
             "name": u.get("name", uid),
@@ -340,6 +353,7 @@ def api_guild(gid):
             "business": (u.get("business") or {}).get("tier"),
             "badges": u.get("badges", []),
             "rebirths": u.get("rebirths", 0),
+            "life": lifeinfo,
         })
     users.sort(key=lambda u: (-u["rebirths"], -(u["bal"] + u["bank"])))
 
@@ -404,6 +418,10 @@ def api_guild(gid):
             "member_count_template": g_cfg.get("member_count_template"),
             "status_enabled": g_cfg.get("status_enabled", False),
             "status_channel_id": g_cfg.get("status_channel_id"),
+            "vices_enabled": g_cfg.get("vices_enabled", True),
+            "mind_enabled": g_cfg.get("mind_enabled", True),
+            "dating_enabled": g_cfg.get("dating_enabled", True),
+            "updates_channel_id": g_cfg.get("updates_channel_id"),
             "logging": {
                 log_type: {
                     "enabled": g_cfg.get(f"log_{log_type}_enabled", False),
@@ -1085,6 +1103,35 @@ def set_status_config(gid):
     if changed:
         d.log_event((g.get("name") or gid), f"updated bot status settings: {', '.join(changed)}",
                     actor=current_user()["username"])
+    return jsonify({"ok": True})
+
+
+@app_routes.route("/api/guild/<gid>/life_config", methods=["POST"])
+@guild_access_required
+def set_life_config(gid):
+    if gid == d.DM_ID:
+        return jsonify({"error": "not available for the personal/DM economy"}), 400
+    body = request.get_json() or {}
+    cfg = d.load(d.cfg_file)
+    g = d.guild_cfg(cfg, gid)
+    changed = []
+    for k in ("vices_enabled", "mind_enabled", "dating_enabled"):
+        if k in body:
+            g[k] = bool(body[k])
+            changed.append(f"{k} -> {g[k]}")
+    if "updates_channel_id" in body:
+        val = body["updates_channel_id"]
+        try:
+            new_id = str(int(val)) if val not in (None, "") else None
+        except (TypeError, ValueError):
+            return jsonify({"error": "that channel id isn't a number"}), 400
+        if new_id != g.get("updates_channel_id"):
+            g["updates_seen"] = None
+        g["updates_channel_id"] = new_id
+        changed.append(f"updates_channel_id -> {new_id}")
+    d.save(d.cfg_file, cfg)
+    if changed:
+        d.log_event((g.get("name") or gid), f"updated life settings: {', '.join(changed)}", actor=current_user()["username"])
     return jsonify({"ok": True})
 
 

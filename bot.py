@@ -725,6 +725,25 @@ def check_investments(u, guild_name):
     u["investments"] = still_locked
 
 
+_FLAGS = {}
+
+
+def life_flags(guild):
+    if not is_real_guild(guild):
+        return True, True
+    gid = guild.id
+    hit = _FLAGS.get(gid)
+    if hit and time.time() - hit[0] < 60:
+        return hit[1]
+    try:
+        g = get_guild_cfg(loadCfg(), guild)
+        v = (g.get("mind_enabled", True), g.get("dating_enabled", True))
+    except Exception:
+        v = (True, True)
+    _FLAGS[gid] = (time.time(), v)
+    return v
+
+
 def acct(econ, guild, member):
     g = ensure_guild(econ, guild)
     uid = str(member.id)
@@ -779,6 +798,12 @@ def acct(econ, guild, member):
         check_loan(u, g["name"])
         check_investments(u, g["name"])
         life.tick(u, g["users"], lambda t: log_event(g["name"], t))
+        m_on, d_on = life_flags(guild)
+        for k, on in (("mind_off", m_on), ("love_off", d_on)):
+            if on:
+                u.pop(k, None)
+            else:
+                u[k] = True
         love.tick(u, g["users"], uid)
         mind.tick(u)
         if u["bal"] + u["bank"] >= 10000:

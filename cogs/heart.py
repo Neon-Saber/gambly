@@ -111,6 +111,13 @@ class Heart(commands.Cog):
             self.c.log_event(space.name, f"{asker.display_name} and {target.display_name} " + ("started dating" if kind == "date" else "got married"))
         return out
 
+    async def off(self, ctx, key):
+        if ctx.guild is None or self.c.get_guild_cfg(self.c.loadCfg(), ctx.guild).get(key, True):
+            return False
+        what = "the stress and mental health stuff is" if key == "mind_enabled" else "dating and marriage are"
+        await self.kit.reply(ctx, content=f"{what} turned off in this server", ephemeral=True)
+        return True
+
     def guild_only(self, ctx):
         return ctx.guild is not None
 
@@ -128,6 +135,8 @@ class Heart(commands.Cog):
         return ctx.guild.get_member(int(L["with"])) if L and ctx.guild else None
 
     async def _mind(self, ctx, who):
+        if await self.off(ctx, "mind_enabled"):
+            return
         who = who or ctx.author
         space = self.space(ctx)
         now = time.time()
@@ -173,6 +182,8 @@ class Heart(commands.Cog):
         await self.kit.reply(ctx, embed=e, ephemeral=who == ctx.author and isinstance(ctx, discord.ApplicationContext))
 
     async def _therapy(self, ctx):
+        if await self.off(ctx, "mind_enabled"):
+            return
         out = await self.kit.with_account(self.space(ctx), ctx.author, lambda a: mind.therapy(a))
         if out.get("error"):
             return await self.kit.reply(ctx, content=out["error"], ephemeral=True)
@@ -184,18 +195,24 @@ class Heart(commands.Cog):
         await self.kit.reply(ctx, content=text)
 
     async def _rest(self, ctx):
+        if await self.off(ctx, "mind_enabled"):
+            return
         out = await self.kit.with_account(self.space(ctx), ctx.author, lambda a: mind.rest(a))
         if out.get("error"):
             return await self.kit.reply(ctx, content=out["error"], ephemeral=True)
         await self.kit.reply(ctx, content=f"🛌 you took a mental health day. phone off, blinds shut, 14 hours of sleep. stress is at **{int(out['stress'])}**")
 
     async def _meds(self, ctx):
+        if await self.off(ctx, "mind_enabled"):
+            return
         out = await self.kit.with_account(self.space(ctx), ctx.author, lambda a: mind.meds(a))
         if out.get("error"):
             return await self.kit.reply(ctx, content=out["error"], ephemeral=True)
         await self.kit.reply(ctx, content=f"💊 picked up your prescription ({self.kit.chips(out['cost'])}). for the next {mind.MEDS_HOURS}h, anxiety and depression only hit half as hard. it's not a cure, it's a floor")
 
     async def _talk(self, ctx, user):
+        if await self.off(ctx, "mind_enabled"):
+            return
         if await self.need_guild(ctx):
             return
         if user.bot or user.id == ctx.author.id:
@@ -208,6 +225,8 @@ class Heart(commands.Cog):
                              allowed_mentions=discord.AllowedMentions(users=[user]))
 
     async def _ask(self, ctx, user):
+        if await self.off(ctx, "dating_enabled"):
+            return
         if await self.need_guild(ctx):
             return
         if user.bot or user.id == ctx.author.id:
@@ -217,9 +236,11 @@ class Heart(commands.Cog):
         if err:
             return await self.kit.reply(ctx, content=err, ephemeral=True)
         v = Ask(self, self.space(ctx), ctx.author, user, "date")
-        v.msg = await self.kit.reply(ctx, content=f"🌹 {user.mention}, {ctx.author.display_name} is asking you out. it's all pretend, but still. yes?", view=v)
+        v.msg = await self.kit.reply(ctx, content=f"🌹 {user.mention}, {ctx.author.display_name} is asking you out. yes?", view=v)
 
     async def _propose(self, ctx, ring):
+        if await self.off(ctx, "dating_enabled"):
+            return
         if await self.need_guild(ctx):
             return
         ring = (ring or "").lower()
@@ -239,6 +260,8 @@ class Heart(commands.Cog):
                                                   f"**{r['label']}** {r['emoji']}. {them.mention}, will you marry them?", view=v)
 
     async def _night(self, ctx, kind):
+        if await self.off(ctx, "dating_enabled"):
+            return
         if await self.need_guild(ctx):
             return
         kind = (kind or "nice").lower()
@@ -255,6 +278,8 @@ class Heart(commands.Cog):
                              allowed_mentions=discord.AllowedMentions(users=[them]))
 
     async def _gift(self, ctx, raw):
+        if await self.off(ctx, "dating_enabled"):
+            return
         if await self.need_guild(ctx):
             return
         space = self.space(ctx)
@@ -299,6 +324,8 @@ class Heart(commands.Cog):
         await self.kit.reply(ctx, content=text)
 
     async def _partner(self, ctx, who):
+        if await self.off(ctx, "dating_enabled"):
+            return
         who = who or ctx.author
         space = self.space(ctx)
         now = time.time()

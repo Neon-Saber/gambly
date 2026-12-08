@@ -90,7 +90,7 @@ class RiskyUse(discord.ui.View):
 
 
 class Vices(commands.Cog):
-    vice = discord.SlashCommandGroup("vice", "booze, smokes and fake drugs. buffs now, problems later")
+    vice = discord.SlashCommandGroup("vice", "booze, smokes and drugs. buffs now, problems later")
 
     def __init__(self, bot):
         self.bot = bot
@@ -137,7 +137,7 @@ class Vices(commands.Cog):
 
     async def _shop(self, ctx):
         e = discord.Embed(title="🍸 Sal's back room", color=0x2B2D31,
-                          description="none of this is real. it just screws with your game stats.\n"
+                          description="it all messes with your stats.\n"
                                       "everything builds a habit, and quitting cold means withdrawal. booze eats your liver, "
                                       "smokes eat your lungs, and if you go too hard too fast you wake up in the hospital.")
         for kind, label in (("drug", "💊 the hard stuff"), ("weed", "🌿 the green"), ("alcohol", "🍺 the bar"), ("smoke", "🚬 smokes"),
@@ -208,6 +208,13 @@ class Vices(commands.Cog):
         if out.get("error"):
             return out["error"]
         it = vx.ITEMS[item]
+        if out.get("died"):
+            why = {"liver failure": "your liver finally quit. you collapsed and woke up in the ICU",
+                   "lung failure": "your lungs gave out halfway through a cough. you woke up on a ventilator",
+                   "heart attack": "your heart just stopped. paramedics got it going again in the back of the ambulance"}[out["died"]]
+            self.c.log_event(space.name, f"{member.display_name} died ({out['died']}) and lost {self.kit.chips(out['lost'])}")
+            return (f"💀 **{out['died']}.** {why}. you're out for **{fmt_left(vx.DEATH_SECS)}**, and the hospital took "
+                    f"{self.kit.chips(out['lost'])}.\nyour friends can `/revive` you sooner")
         if out.get("overdose"):
             self.c.log_event(space.name, f"{member.display_name} overdosed on {item} and lost {self.kit.chips(out['lost'])}")
             return (f"🚑 one more **{it['label']}** was one too many. you hit the floor and woke up in the ER. "
@@ -228,9 +235,13 @@ class Vices(commands.Cog):
             lines.append(f"🪝 you're hooked on {vx.HABITS[it['habit']]} for real now. `/vice rehab` is there when you're ready")
         elif out["addict"] >= 40:
             lines.append(f"🪝 you're starting to need {vx.HABITS[it['habit']]}, not want it. go too long without and you'll feel it")
-        if it.get("liver") and out["organs"]["liver"] < 60:
+        if it.get("liver") and out["organs"]["liver"] < 15:
+            lines.append("🫀 **your liver is about to fail.** one more bad night and it's over. `/vice rehab`")
+        elif it.get("liver") and out["organs"]["liver"] < 60:
             lines.append("🫀 your liver's filing a complaint. ending up in the ER is more likely now")
-        if it.get("lungs") and out["organs"]["lungs"] < 60:
+        if it.get("lungs") and out["organs"]["lungs"] < 15:
+            lines.append("🫁 **your lungs are about to give out.** keep this up and you won't wake up from the next coughing fit")
+        elif it.get("lungs") and out["organs"]["lungs"] < 60:
             lines.append("🫁 you cough like a 70-year-old trucker now. everything takes longer")
         return "\n".join(lines)
 
@@ -297,8 +308,9 @@ class Vices(commands.Cog):
             inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {vx.ITEMS[k]['label']} x{n}" for k, n in v["inv"].items() if k in vx.ITEMS)
             e.add_field(name="stash", value=inv or "empty. probably for the best", inline=False)
         mm = md.tick(a, now)
-        e.add_field(name="🧠 head", value=f"{bar(int(mm['stress']), 100)} {int(mm['stress'])} · {md.word(mm['stress'])}"
-                    + (" · **depressive episode**" if md.in_episode(mm, now) else "") + " · `/mind` for more", inline=False)
+        if not a.get("mind_off"):
+            e.add_field(name="🧠 head", value=f"{bar(int(mm['stress']), 100)} {int(mm['stress'])} · {md.word(mm['stress'])}"
+                        + (" · **depressive episode**" if md.in_episode(mm, now) else "") + " · `/mind` for more", inline=False)
         e.set_footer(text=f"times you've died: {v['deaths']}")
         await self.kit.reply(ctx, embed=e, ephemeral=who == ctx.author and isinstance(ctx, discord.ApplicationContext))
 
@@ -418,7 +430,7 @@ class Vices(commands.Cog):
     async def on_command_completion(self, ctx):
         await self._crisis(ctx)
 
-    @vice.command(name="shop", description="Sal's back room. booze, smokes and fake drugs")
+    @vice.command(name="shop", description="Sal's back room. booze, smokes and drugs")
     async def shop(self, ctx):
         await self._shop(ctx)
 
@@ -447,7 +459,7 @@ class Vices(commands.Cog):
     async def revive(self, ctx, user: Option(discord.Member, "who")):
         await self._revive(ctx, user)
 
-    @commands.command(name="vshop", aliases=["vices"], help="Sal's back room. booze, smokes and fake drugs")
+    @commands.command(name="vshop", aliases=["vices"], help="Sal's back room. booze, smokes and drugs")
     async def vshop_cmd(self, ctx):
         await self._shop(ctx)
 

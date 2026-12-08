@@ -52,6 +52,10 @@ KIND_LABEL = {"drug": "the hard stuff", "weed": "the bong", "alcohol": "the bott
 TOLERANCE_AT = 250
 TOLERANCE_FLOOR = 0.6
 BUST_CHANCE = 0.04
+ORGAN_DEATH_RESET = 20.0
+HEART_STRAIN = 90
+HEART_ORGAN = 40
+HEART_CHANCE = 0.10
 BUST_FINE = 2
 HABITS = {"drug": "drugs", "alcohol": "alcohol", "nicotine": "nicotine"}
 
@@ -363,7 +367,15 @@ def use(a, item, now=None, roll=None):
     p = risk(v["strain"], liver_extra(v, now))
     roll = random.random() if roll is None else roll
     out = {"item": item, "risk": p, "power": power, "weak": before >= 40, "bad_trip": bad}
-    if p and roll < p:
+    gone = "liver failure" if v["organs"]["liver"] <= 0 else "lung failure" if v["organs"]["lungs"] <= 0 else None
+    if not gone and v["strain"] >= HEART_STRAIN and min(v["organs"].values()) < HEART_ORGAN and random.random() < HEART_CHANCE:
+        gone = "heart attack"
+    if gone:
+        for o in v["organs"]:
+            v["organs"][o] = max(v["organs"][o], ORGAN_DEATH_RESET)
+        out["died"] = gone
+        out["lost"] = kill(a, gone, now)
+    elif p and roll < p:
         out["overdose"] = True
         out["lost"] = kill(a, "overdose", now)
     return out

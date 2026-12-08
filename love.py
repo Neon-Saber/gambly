@@ -61,11 +61,15 @@ def settle(L, now):
 
 
 def rough(a, now=None):
+    if a.get("love_off"):
+        return False
     L = peek(a)
     return bool(L) and spark_now(L, now or time.time()) < ROUGH_AT
 
 
 def support(a, now=None):
+    if a.get("love_off"):
+        return 1.0
     L = peek(a)
     if not L or spark_now(L, now or time.time()) < PERK_AT:
         return 1.0
@@ -73,6 +77,8 @@ def support(a, now=None):
 
 
 def earn_bonus(a, now=None):
+    if a.get("love_off"):
+        return 0.0
     L = peek(a)
     if not L or L["status"] != "married" or spark_now(L, now or time.time()) < PERK_AT:
         return 0.0

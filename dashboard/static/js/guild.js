@@ -282,13 +282,13 @@ RENDER.players = function () {
       <label class="sr" for="p-find">search players</label>
       <input type="search" id="p-find" placeholder="search by name or id" value="${esc(PLAYERS.q)}">
       <div class="pill-set" role="group" aria-label="filter">
-        ${[['all', 'everyone'], ['debt', 'in debt'], ['banned', 'banned'], ['managers', 'managers'], ['rebirthed', 'rebirthed']].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${PLAYERS.filter === k}">${l}</button>`).join('')}
+        ${[['all', 'everyone'], ['debt', 'in debt'], ['banned', 'banned'], ['managers', 'managers'], ['rebirthed', 'rebirthed'], ['dead', 'dead'], ['taken', 'taken']].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${PLAYERS.filter === k}">${l}</button>`).join('')}
       </div>
       <span class="count" id="p-count"></span>
     </div>
     <div class="ledger-wrap"><table class="ledger">
       <thead><tr>
-        ${[['name', 'player', ''], ['bal', 'wallet', 'r'], ['bank', 'bank', 'r'], ['total', 'worth', 'r'], ['loan', 'loan', 'r'], ['rebirths', 'rebirths', 'r']].map(([k, l, c]) => `<th class="${c}" aria-sort="${PLAYERS.sort === k ? (PLAYERS.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${k}">${l}</button></th>`).join('')}
+        ${[['name', 'player', ''], ['bal', 'wallet', 'r'], ['bank', 'bank', 'r'], ['total', 'worth', 'r'], ['loan', 'loan', 'r'], ['rebirths', 'rebirths', 'r'], ['stress', 'life', '']].map(([k, l, c]) => `<th class="${c}" aria-sort="${PLAYERS.sort === k ? (PLAYERS.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${k}">${l}</button></th>`).join('')}
         <th></th>
       </tr></thead>
       <tbody id="p-body"></tbody>
@@ -327,14 +327,15 @@ function drawPlayers() {
   const body = $('p-body');
   if (!body) return;
   const f = PLAYERS.filter;
-  const keep = (u) => (f === 'all') || (f === 'debt' && u.loan_owed > 0) || (f === 'banned' && u.is_banned) || (f === 'managers' && u.is_manager) || (f === 'rebirthed' && u.rebirths > 0);
-  const val = (u) => ({ name: u.name.toLowerCase(), bal: u.bal, bank: u.bank, total: u.bal + u.bank, loan: u.loan_owed, rebirths: u.rebirths }[PLAYERS.sort]);
+  const keep = (u) => (f === 'all') || (f === 'debt' && (u.loan_owed > 0 || u.bal < 0)) || (f === 'banned' && u.is_banned) || (f === 'managers' && u.is_manager) || (f === 'rebirthed' && u.rebirths > 0)
+    || (f === 'dead' && u.life && u.life.dead) || (f === 'taken' && u.life && u.life.partner);
+  const val = (u) => ({ name: u.name.toLowerCase(), bal: u.bal, bank: u.bank, total: u.bal + u.bank, loan: u.loan_owed, rebirths: u.rebirths, stress: (u.life && u.life.stress) || 0 }[PLAYERS.sort]);
   const list = STATE.users.filter((u) => keep(u) && (!PLAYERS.q || (u.name + ' ' + u.id).toLowerCase().includes(PLAYERS.q)))
     .sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * PLAYERS.dir);
   $('p-count').textContent = `${list.length} of ${STATE.users.length}`;
   $('p-more').hidden = list.length <= PLAYERS.shown;
-  if (!STATE.users.length) { body.innerHTML = `<tr><td colspan="7">${emptyState('nobody has played here yet', 'players show up after their first command.')}</td></tr>`; return; }
-  if (!list.length) { body.innerHTML = `<tr><td colspan="7">${emptyState('nobody matches', 'try another name or filter.')}</td></tr>`; return; }
+  if (!STATE.users.length) { body.innerHTML = `<tr><td colspan="8">${emptyState('nobody has played here yet', 'players show up after their first command.')}</td></tr>`; return; }
+  if (!list.length) { body.innerHTML = `<tr><td colspan="8">${emptyState('nobody matches', 'try another name or filter.')}</td></tr>`; return; }
   const srv = !STATE.is_personal;
   body.innerHTML = list.slice(0, PLAYERS.shown).map((u) => `
     <tr data-uid="${u.id}">
@@ -345,6 +346,7 @@ function drawPlayers() {
       <td class="r">${chips(u.bal + u.bank)}</td>
       <td class="r">${u.loan_owed ? chips(u.loan_owed) : '<span class="sub">·</span>'}</td>
       <td class="r">${u.rebirths || '<span class="sub">·</span>'}</td>
+      <td>${lifeCell(u)}</td>
       <td><div class="acts">
         <button class="btn sm gold" type="button" data-act="save" hidden>Save</button>
         <details class="more-menu"><summary class="btn sm quiet" aria-label="more for ${esc(u.name)}">${ic('more')}</summary><div class="menu">
@@ -462,7 +464,30 @@ RENDER.economy = async function () {
         <p class="hint" style="margin-top:-8px">leave this off on a live server. players can't tell it's on.</p>
         <button class="btn gold" type="submit">Save the pots</button>
       </form>
+      <form class="slip" id="eco-life" novalidate><span class="pip" aria-hidden="true">♣</span>
+        <h2>life</h2><p class="hint">the stuff that happens outside the tables.</p>
+        ${sw('s-vices', STATE.vices_enabled, 'vices: booze, smokes, drugs, overdoses and rehab')}
+        ${sw('s-mind', STATE.mind_enabled, 'mental health: stress, anxiety, depression and therapy')}
+        ${sw('s-dating', STATE.dating_enabled, 'dating and marriage')}
+        <p class="hint" style="margin-top:-8px">turning one off freezes it. nobody loses anything, and it picks back up when you turn it on.</p>
+        <div class="fields" style="grid-template-columns:1fr">
+          <div class="field"><label for="s-updates">bot update posts</label><select id="s-updates"></select>
+            <span class="hint">new commands and changes get posted here on their own, within 10 minutes.</span></div>
+        </div>
+        <button class="btn gold" type="submit">Save life settings</button>
+      </form>
     </div>`;
+  bindForm($('eco-life'), {
+    key: 'eco-life',
+    save: async () => {
+      const r = await apiPost(`/api/guild/${GID}/life_config`, {
+        vices_enabled: $('s-vices').checked, mind_enabled: $('s-mind').checked, dating_enabled: $('s-dating').checked,
+        updates_channel_id: $('s-updates').value || null,
+      });
+      if (r) { toast('life settings saved', 'ok'); refresh(); return true; }
+      return false;
+    },
+  });
   bindForm($('eco-basic'), {
     key: 'eco-basic',
     validate: () => setErr($('s-prefix'), /^\S{1,3}$/.test($('s-prefix').value) ? '' : '1 to 3 characters, no spaces'),
@@ -487,7 +512,18 @@ RENDER.economy = async function () {
   });
   await loadLists();
   fillSelect('s-manager-role', roleOptions(STATE.manager_role));
+  fillSelect('s-updates', textChannels(STATE.updates_channel_id));
 };
+
+function lifeCell(u) {
+  const L = u.life || {};
+  const bits = [];
+  if (L.dead) bits.push(`<span class="tag red" title="${esc(L.cause || '')}">dead</span>`);
+  if (L.mood === 'depressed') bits.push('<span class="tag">depressed</span>');
+  else if (L.mood === 'overwhelmed' || L.mood === 'anxious') bits.push(`<span class="tag">${L.mood}</span>`);
+  if (L.partner) bits.push(`<span class="tag gold">${L.rel === 'married' ? 'married to' : 'dating'} ${esc(L.partner)}</span>`);
+  return bits.join(' ') || '<span class="sub">·</span>';
+}
 
 const ROOM_LABELS = { 'card-tables': 'card tables', 'slots-and-spins': 'slots & spins', 'dice-games': 'dice games', 'crash-and-mines': 'crash & mines', 'quick-bets': 'quick bets', 'pvp-arena': 'pvp arena' };
 

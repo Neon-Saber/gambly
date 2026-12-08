@@ -1,4 +1,10 @@
 ENTRIES = [
+    {"at": "2026-12-08.04", "title": "your body can quit on you", "lines": [
+        "let your liver or lungs hit zero and they fail. you're dead for 30 minutes and the hospital takes its cut",
+        "going way too hard on a body that's already wrecked can give you a heart attack",
+        "you get a warning when an organ is close to giving out. `/vice rehab` patches you up",
+        "server owners can now switch vices, mental health and dating on or off from the dashboard, and pick the bot updates channel there",
+    ]},
     {"at": "2026-12-08.03", "title": "head, heart and harder habits", "lines": [
         "you have a stress meter now. losing streaks, big losses, debt, late IOUs, withdrawal and breakups all push it up",
         "stay stressed and you get anxious (cooldowns 15% longer). stay overwhelmed for hours and a depressive episode hits for a couple of days (earn and beg 25% less)",

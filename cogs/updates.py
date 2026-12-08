@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import discord
 from discord import Option
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 import changelog
 import config_schema as cfgschema
@@ -39,6 +39,23 @@ class Updates(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.ran = False
+        self.again.start()
+
+    def cog_unload(self):
+        self.again.cancel()
+
+    @tasks.loop(minutes=10)
+    async def again(self):
+        if not self.ran:
+            return
+        try:
+            await self.post_all()
+        except Exception as e:
+            print(f"[updates] couldn't post updates: {e}")
+
+    @again.before_loop
+    async def before_again(self):
+        await self.bot.wait_until_ready()
 
     def diff_cmds(self):
         now = slash_names(self.bot)
