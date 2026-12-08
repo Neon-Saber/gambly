@@ -154,6 +154,9 @@ def ensure_guild(all_cfg, gid, name=None):
     g.setdefault("welcome_channel_id", _env_id("WELCOME_CHANNEL_ID"))
     g.setdefault("welcome_enabled", _env_id("WELCOME_CHANNEL_ID") is not None)
     g.setdefault("welcome_message", None)  # dashboard template; WELCOME_MESSAGE env wins live if set
+    g.setdefault("goodbye_enabled", False)
+    g.setdefault("goodbye_channel_id", None)
+    g.setdefault("goodbye_message", None)
 
     # ---- leveling ----
     # text-message XP with a per-user cooldown (see cogs/leveling.py),

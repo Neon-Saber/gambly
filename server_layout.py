@@ -148,7 +148,8 @@ SECTIONS = [
                                                         "flipcar", "streetrace", "contracts", "bribe"]},
         {"base": "stock-market", "emoji": "📈", "cmds": ["stocks", "sbuy", "ssell", "portfolio"]},
         {"base": "trivia", "emoji": "🧠", "cmds": ["trivia"]},
-        {"base": "bank", "emoji": "🏦", "cmds": ["deposit", "withdraw", "loan", "repay", "invest"]},
+        {"base": "bank", "emoji": "🏦", "cmds": ["deposit", "withdraw", "loan", "repay", "invest", "life", "bills", "move",
+                                                "insurance", "iou", "ious", "lend", "borrow", "payback", "writeoff"]},
         {"base": "shop", "emoji": "🛒", "cmds": ["shop", "buy", "use", "pawn", "inventory", "craft", "business",
                                                 "buybusiness", "collect", "upgrades", "buyupgrade", "rebirth",
                                                 "vice", "vshop", "vbuy", "vuse", "rehab"]},
@@ -172,17 +173,33 @@ SECTIONS = [
         {"base": "staff-chat", "emoji": "💬"},
         {'base': 'staff-commands', 'emoji': '🤖'},
         {"base": "bot-status", "emoji": "📡", "readonly": True, "binds": ["status_channel_id"]},
+        {"base": "senior-staff", "emoji": "🕶️", "min_tier": 4},
+        {"base": "management", "emoji": "👑", "min_tier": 6},
+        {"base": "owner-only", "emoji": "🔐", "min_tier": 9},
         {"base": "staff-call", "emoji": "📞", "kind": "voice"},
+        {"base": "management-call", "emoji": "🎩", "kind": "voice", "min_tier": 6},
     ]},
     {'key': 'logs', 'title': 'logs', 'emoji': '🧾', 'default': True, 'private': True, 'channels': [
-        {"base": "message-logs", "emoji": "✉️", "readonly": True, "binds": ["log_message_channel"]},
+        {"base": "message-logs", "emoji": "✉️", "readonly": True, "binds": ["log_message_channel"], "min_tier": 2},
         {"base": "mod-logs", "emoji": "🔨", "readonly": True, "binds": ["log_mod_channel"]},
         {"base": "report-logs", "emoji": "🚩", "readonly": True, "binds": ["log_report_channel"]},
-        {'base': 'bank-logs', 'emoji': '🏦', 'readonly': True, 'binds': ['log_withdraw_channel', 'log_deposit_channel']},
+        {'base': 'bank-logs', 'emoji': '🏦', 'readonly': True, 'binds': ['log_withdraw_channel', 'log_deposit_channel'], "min_tier": 6, "sides": ["dealer"]},
         {"base": "ticket-logs", "emoji": "🎟️", "readonly": True, "binds": ["log_ticket_channel"]},
     ]},
 ]
 SECTION_KEYS = [s["key"] for s in SECTIONS]
+
+
+def channel_rule(section, base):
+    for s in SECTIONS:
+        if s["key"] != section:
+            continue
+        for c in s["channels"]:
+            if c["base"] == base:
+                return {"private": s.get("private", False), "min_tier": c.get("min_tier", 1),
+                        "readonly": c.get("readonly", False), "sides": c.get("sides", [])}
+        return {"private": s.get("private", False), "min_tier": 1, "readonly": False, "sides": []}
+    return None
 
 ENABLE_FLAGS = {
     "welcome_channel_id": "welcome_enabled",
@@ -408,4 +425,19 @@ def role_perms(gkey, r):
         out += STAFF_BASE
     out += EXTRA_PERMS.get(f"{gkey}:{r.get('slug')}", [])
     return list(dict.fromkeys(out))
+def kit_tiers():
+    out = {}
+    for g in ROLE_KIT:
+        for r in g["roles"]:
+            if r.get("tier"):
+                out[f"{g['key']}:{r['slug']}"] = r["tier"]
+            elif r["slug"] == "house":
+                out[f"{g['key']}:{r['slug']}"] = 9
+    return out
+
+
+def kit_side_keys(side):
+    return [f"{g['key']}:{r['slug']}" for g in ROLE_KIT for r in g["roles"] if r.get("side") == side]
+
+
 ROLE_ORDER = ["staff", "security", "crew", "special", "colors", "rebirths", "levels", "pings", "pronouns"]

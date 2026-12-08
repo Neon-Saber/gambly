@@ -8,6 +8,7 @@ import discord
 from discord import Option
 from discord.ext import commands
 
+import life
 import vices
 from casino_kit import Kit
 from cogs.economy_plus import bump_quests, fmt_wait
@@ -237,8 +238,9 @@ def run_gig(a, key, uid, rebirth, now=None, roll=None):
     if mult >= 0:
         value = int(base * mult * rebirth * vm["earn"])
     else:
-        value = -min(a["bal"], int(base * -mult))
-    a["bal"] = max(0, a["bal"] + value)
+        value = -life.fine(a, int(base * -mult))
+    if value >= 0:
+        a["bal"] += value
     h["done"] += 1
     bump_quests(a, uid, "hustle")
     out.update(value=value, line=line, event=ev[1] if ev else None, bal=a["bal"], burnt=vices.grind(a, now),
@@ -330,8 +332,8 @@ def do_contract(a, c, uid, rebirth, now=None, roll=None, bust_roll=None):
         bust_roll = random.random() if bust_roll is None else bust_roll
         out.update(win=False, line=random.choice(CONTRACT_LINES_FAIL))
         if bust_roll < bust:
-            bail = min(a["bal"], max(BAIL_MIN, min(BAIL_CAP, int(a["bal"] * BAIL_PCT))))
-            a["bal"] -= bail
+            bail = max(BAIL_MIN, min(BAIL_CAP, int(max(0, a["bal"]) * BAIL_PCT)))
+            life.fine(a, bail)
             h["jail"] = now + JAIL_SECS
             h["heat"], h["heat_t"] = 0.0, now
             out.update(busted=True, bail=bail)

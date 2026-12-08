@@ -1,6 +1,8 @@
 import random
 import time
 
+import life
+
 ITEMS = {
     "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Blue Static", "emoji": "❄️",
               "effect": "luck", "power": 0.12, "mins": 30, "addict": 12, "strain": 35,
@@ -213,7 +215,7 @@ def organ_hits(v, now):
 
 def mods(a, now=None):
     now = now or time.time()
-    out = {"luck": 0.0, "earn": 1.0, "beg": 1.0, "cd": 1.0, "notes": []}
+    out = {"luck": 0.0, "earn": 1.0 + life.earn_bonus(a), "beg": 1.0, "cd": 1.0, "notes": []}
     v = peek(a)
     if not v:
         return out

@@ -27,6 +27,7 @@ import cog_utils as cu
 
 DEFAULT_WELCOME_MESSAGE = "{user} just walked into **{server}**. member #{membercount}. grab some free chips with /daily and try not to lose them all in one night 🎰"
 
+DEFAULT_GOODBYE_MESSAGE = "**{username}** left **{server}**. we're down to {membercount}. their chips stay in the house 🪦"
 _NAME_ALIASES = ["welcome", "welcomes", "greet", "greetings"]
 
 
@@ -47,6 +48,15 @@ def build_embed(member, guild, g_cfg):
     embed.set_thumbnail(url=member.display_avatar.url)
     embed.set_footer(text=f"member #{guild.member_count}")
     return embed
+
+
+def build_goodbye(member, guild, g_cfg):
+    text = render_template(g_cfg.get("goodbye_message") or DEFAULT_GOODBYE_MESSAGE, member, guild)
+    e = discord.Embed(description=text, color=discord.Color.dark_grey(), timestamp=discord.utils.utcnow())
+    e.set_author(name=f"gone: {member}", icon_url=member.display_avatar.url)
+    e.set_thumbnail(url=member.display_avatar.url)
+    e.set_footer(text=f"{guild.member_count} members now")
+    return e
 
 
 class Welcome(commands.Cog):
@@ -80,6 +90,21 @@ class Welcome(commands.Cog):
         sent, detail = await self._send(guild, member, g_cfg)
         if not sent:
             print(f"[welcome] '{guild.name}': {detail}")
+
+    @commands.Cog.listener()
+    async def on_member_remove(self, member):
+        guild = member.guild
+        g_cfg = cfgschema.ensure_guild(cfgschema.load_cfg(), guild.id, guild.name)
+        if not g_cfg.get("goodbye_enabled"):
+            return
+        channel, err = await cu.resolve_channel(guild, g_cfg.get("goodbye_channel_id") or g_cfg.get("welcome_channel_id"))
+        if err:
+            print(f"[goodbye] '{guild.name}': {err}")
+            return
+        try:
+            await channel.send(embed=build_goodbye(member, guild, g_cfg))
+        except discord.HTTPException as e:
+            print(f"[goodbye] '{guild.name}': {e}")
 
     async def _do_test(self, ctx):
         guild = ctx.guild

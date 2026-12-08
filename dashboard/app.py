@@ -71,7 +71,7 @@ def site_context():
         "operator": operator,
         "legal_pages": LEGAL_PAGES,
         "legal_updated": LEGAL_UPDATED,
-        "asset_v": "g2",
+        "asset_v": "g3",
     }
 
 
@@ -180,9 +180,12 @@ def api_my_delete():
         hit = False
         for g in data.values():
             if uid in (g.get("users") or {}):
-                loan = g["users"][uid].get("loan")
-                if loan and loan.get("owed", 0) > 0:
-                    g["users"][uid] = {"name": "deleted user", "bal": 0, "bank": 0, "loan": loan}
+                u = g["users"][uid]
+                loan = u.get("loan")
+                lf = u.get("life") if isinstance(u.get("life"), dict) else {}
+                if (loan and loan.get("owed", 0) > 0) or u.get("bal", 0) < 0 or lf.get("ious"):
+                    g["users"][uid] = {"name": "deleted user", "bal": min(0, u.get("bal", 0)), "bank": 0, "loan": loan,
+                                       "life": {"credit": lf.get("credit", 650), "ious": lf.get("ious", []), "red_t": lf.get("red_t", 0)}}
                     kept_debt += 1
                 else:
                     del g["users"][uid]
@@ -364,6 +367,9 @@ def api_guild(gid):
             "welcome_enabled": g_cfg.get("welcome_enabled", False),
             "welcome_channel_id": g_cfg.get("welcome_channel_id"),
             "welcome_message": g_cfg.get("welcome_message"),
+            "goodbye_enabled": g_cfg.get("goodbye_enabled", False),
+            "goodbye_channel_id": g_cfg.get("goodbye_channel_id"),
+            "goodbye_message": g_cfg.get("goodbye_message"),
             "leveling_enabled": g_cfg.get("leveling_enabled", True),
             "level_channel_id": g_cfg.get("level_channel_id"),
             "level_message": g_cfg.get("level_message"),
@@ -903,6 +909,16 @@ def set_welcome_config(gid):
     if "welcome_message" in body:
         g["welcome_message"] = (body["welcome_message"] or "").strip() or None
         changed.append("welcome_message updated")
+    if "goodbye_enabled" in body:
+        g["goodbye_enabled"] = bool(body["goodbye_enabled"])
+        changed.append(f"goodbye_enabled -> {g['goodbye_enabled']}")
+    if "goodbye_channel_id" in body:
+        val = body["goodbye_channel_id"]
+        g["goodbye_channel_id"] = str(int(val)) if val not in (None, "") else None
+        changed.append(f"goodbye_channel_id -> {g['goodbye_channel_id']}")
+    if "goodbye_message" in body:
+        g["goodbye_message"] = (body["goodbye_message"] or "").strip()[:1500] or None
+        changed.append("goodbye_message updated")
     d.save(d.cfg_file, cfg)
     if changed:
         d.log_event((g.get("name") or gid), f"updated welcome settings: {', '.join(changed)}",

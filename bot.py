@@ -16,6 +16,7 @@ import embeds
 import cog_utils as cu
 import store
 import vices
+import life
 from cogs.moderation import load_warnings, save_warnings
 
 TOKEN = os.getenv("DISCORD_TOKEN", "PUT_YOUR_BOT_TOKEN_HERE")
@@ -690,15 +691,16 @@ def check_loan(u, guild_name):
     if time.time() < loan["due"]:
         return
     owed = loan["owed"]
-    avail = u["bal"] + u["bank"]
+    avail = max(0, u["bal"]) + u["bank"]
     if avail >= owed:
-        from_bal = min(u["bal"], owed)
+        from_bal = min(max(0, u["bal"]), owed)
         u["bal"] -= from_bal
         u["bank"] -= (owed - from_bal)
         u["loan"] = None
         log_event(guild_name, f"the shark collected {chips(owed)} from {u['name']}'s wallet and bank, loan's paid")
     else:
-        u["bal"] = 0
+        if u["bal"] > 0:
+            u["bal"] = 0
         u["bank"] = 0
         loan["owed"] = owed - avail
         loan["defaulted"] = True
@@ -773,6 +775,7 @@ def acct(econ, guild, member):
         u.setdefault("rebirths", 0)
         check_loan(u, g["name"])
         check_investments(u, g["name"])
+        life.tick(u, g["users"], lambda t: log_event(g["name"], t))
         if u["bal"] + u["bank"] >= 10000:
             award(u, "high_roller", "High Roller", g["name"])
     return g["users"][uid]
@@ -1157,7 +1160,7 @@ bot.casino = _types.SimpleNamespace(
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
-             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices"):
+             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.reallife", "cogs.automod", "cogs.server_setup", "cogs.staff", "cogs.vices"):
     try:
         bot.load_extension(_ext)
         print(f"loaded {_ext}")
@@ -1454,7 +1457,13 @@ async def do_balance(ctx, who):
     if loan:
         tag = "⚠️ defaulted, " if loan.get("defaulted") else ""
         desc += f"\n{tag}owes the shark {chips(loan['owed'])}"
-    e = discord.Embed(title=who.display_name, description=desc, color=discord.Color.gold())
+    L = life.get(a)
+    if a["bal"] < 0:
+        desc = "🔴 **in the red** " + desc + "\noverdraft fees hit daily til you're back above 0. anything you earn fills the hole first"
+    if L["ious"]:
+        desc += f"\n🧾 owes people {chips(life.owed_total(a))} ({len(L['ious'])} IOU{'s' if len(L['ious']) != 1 else ''})"
+    desc += f"\n{life.HOMES[L['home']]['emoji']} credit score **{L['credit']}** ({life.credit_word(L['credit'])})"
+    e = discord.Embed(title=who.display_name, description=desc, color=discord.Color.red() if a["bal"] < 0 else discord.Color.gold())
     e.set_thumbnail(url=who.display_avatar.url)
     await reply(ctx, embed=e)
 
@@ -1657,10 +1666,10 @@ async def do_crime(ctx):
             a["fake_id"] = False
             await reply(ctx, content=f"cop ran your fake ID and somehow bought it. no fine, Mr. Delaware. wallet: {chips(a['bal'])}")
         else:
-            fine = max(0, min(random.randint(100, 300), a["bal"]))
+            fine = random.randint(100, 300)
             if a["upgrades"].get("thick_skin"):
                 fine = fine // 2
-            a["bal"] -= fine
+            life.fine(a, fine)
             await reply(ctx, content=random.choice([
                 f"caught red-handed. the judge wasn't amused, {chips(fine)} fine",
                 f"you tripped over your own getaway. {chips(fine)} fine",
@@ -1822,12 +1831,13 @@ async def do_rob(ctx, target):
             save(econ)
             await reply(ctx, content=f"{target.mention} caught you mid-grab, but you were already gone on a stolen BMX. no fine")
             return
-        fine = min(random.randint(75, 200), a["bal"])
+        fine = random.randint(75, 200)
         if a["upgrades"].get("thick_skin"):
             fine = fine // 2
-        a["bal"] -= fine
+        life.fine(a, fine)
         save(econ)
-        await reply(ctx, content=f"{target.mention} caught your hand in their pocket and made a scene. {chips(fine)} fine{night_vision_note}")
+        red = f" you're **in the red** now ({chips(a['bal'])})" if a["bal"] < 0 else ""
+        await reply(ctx, content=f"{target.mention} caught your hand in their pocket and made a scene. {chips(fine)} fine.{red}{night_vision_note}")
 
 
 @bot.slash_command(name="rob", description="go through someone's pockets. might work, might get fined")
@@ -1952,10 +1962,10 @@ async def do_deletemydata(ctx):
     econ = loadEcon(econ_file_for(space))
     owed = 0
     if gid in econ and uid in econ[gid].get("users", {}):
-        loan = econ[gid]["users"][uid].get("loan")
-        if loan and loan.get("owed", 0) > 0:
-            owed = loan["owed"]
-            econ[gid]["users"][uid] = {"name": "deleted user", "bal": 0, "bank": 0, "loan": loan}
+        u = econ[gid]["users"][uid]
+        if life.has_debt(u):
+            owed = (u.get("loan") or {}).get("owed", 0) + life.owed_total(u) + max(0, -u.get("bal", 0))
+            econ[gid]["users"][uid] = life.debt_stub(u)
         else:
             del econ[gid]["users"][uid]
         save(econ, econ_file_for(space))
@@ -2639,6 +2649,8 @@ async def do_rebirth(ctx):
     fresh = new_acct(kept_name)
     fresh["rebirths"] = new_count
     fresh["badges"] = kept_badges
+    if isinstance(a.get("life"), dict):
+        fresh["life"] = a["life"]
     if new_count == 1:
         award(fresh, "rebirth", "Born Again", space.name)
     if new_count == 5:

@@ -18,6 +18,16 @@ HELP_TEXT = (
     "**stocks**\n"
     "`/stocks market` · `/stocks buy` · `/stocks sell` · `/stocks portfolio` - fake companies, prices move every 15 minutes, "
     "2% broker fee each way. buy low, sell high, cry often\n\n"
+    "**real life**\n"
+    "your wallet can go negative now. fines, bail, bills and bad luck can put you **in the red**: no betting til you're back above 0, "
+    "a 3% overdraft fee a day, and your bank covers the hole automatically if it can.\n"
+    "`/life bills` - rent, phone, power, insurance, your **credit score** (300-850) and what you owe. bills autopay daily · "
+    "`/life move` - your mom's couch is free, a penthouse is 2,600 a day. nicer places need better credit and boost everything you earn · "
+    "`/life insurance` - halves car, health and home disasters. while you work and hustle, life happens: flat tires, dentist bills, "
+    "IRS letters, the occasional tax refund\n"
+    "`/iou lend @user <amt>` · `/iou borrow @user <amt>` - real loans between people, with interest and a deadline (1-7 days). "
+    "`/iou pay` · `/iou list` · `/iou forgive`. miss the deadline and it's +10%, your credit tanks, and everything you earn goes "
+    "to them til it's paid\n\n"
     "**your data**\n"
     "`deletemydata` wipes your game account and level for good, no staff needed. warnings, mod records and whatever you owe the shark stay\n\n"
     "**classic games**\n"
@@ -78,7 +88,7 @@ HELP_TEXT = (
 )
 
 GROUPS = [
-    ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "side hustles", "stocks", "your data"]),
+    ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "side hustles", "stocks", "real life", "your data"]),
     ("games", "Games", "everyone", ["classic games", "/play games", "multiplayer"]),
     ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices"]),
     ("server", "Server", "members of the main server", ["social", "levels", "tickets & reports", "roles"]),

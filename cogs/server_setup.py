@@ -306,6 +306,140 @@ class ServerSetup(commands.Cog):
                             self.bot.add_view(KitView(gdef["key"], rs, gdef.get("exclusive", False)))
         if not self.request_loop.is_running():
             self.request_loop.start()
+        if not getattr(self, "_perm_sync_started", False):
+            self._perm_sync_started = True
+            asyncio.create_task(self.sync_everywhere())
+
+    async def sync_everywhere(self):
+        await asyncio.sleep(20)
+        for g in list(self.bot.guilds):
+            if g.id in self.building or not (read_cfg(g.id).get("server_layout") or {}).get("channels"):
+                continue
+            try:
+                await self.add_staff_extras(g)
+                await self.sync_private(g)
+            except Exception as e:
+                print(f"[setup] perm sync failed in {g.name}: {e}")
+            await asyncio.sleep(2)
+
+    def _role(self, guild, rid):
+        return guild.get_role(int(rid)) if rid and str(rid).isdigit() else None
+
+    def staff_ow(self, rule, voice, tier):
+        ow = discord.PermissionOverwrite(view_channel=True, read_message_history=True, add_reactions=True,
+                                         send_messages=not rule["readonly"] or tier >= 6, embed_links=True,
+                                         attach_files=True, use_external_emojis=True)
+        if voice:
+            ow.update(connect=True, speak=True, stream=True, use_voice_activation=True)
+        return ow
+
+    def private_over(self, guild, rule, voice, cfg):
+        kr = (cfg.get("role_kit") or {}).get("roles") or {}
+        tiers = sl.kit_tiers()
+        bot_ow = discord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True, attach_files=True,
+                                             read_message_history=True, manage_messages=True)
+        if voice:
+            bot_ow.update(connect=True, speak=True)
+        out = {guild.default_role: discord.PermissionOverwrite(view_channel=False), guild.me: bot_ow}
+        side_keys = {k for s in rule["sides"] for k in sl.kit_side_keys(s)}
+        for k, t in tiers.items():
+            role = self._role(guild, kr.get(k))
+            if role is not None and t >= rule["min_tier"]:
+                out[role] = self.staff_ow(rule, voice, t)
+        for k in side_keys:
+            role = self._role(guild, kr.get(k))
+            if role is not None:
+                out[role] = self.staff_ow(rule, voice, 1)
+        team = self._role(guild, cfg.get("staff_role_id"))
+        if team is not None and rule["min_tier"] <= 2:
+            out[team] = self.staff_ow(rule, voice, 1)
+        return out
+
+    def managed_targets(self, guild, cfg):
+        kr = (cfg.get("role_kit") or {}).get("roles") or {}
+        keys = set(sl.kit_tiers()) | {k for g in sl.ROLE_KIT for r in g["roles"] if r.get("side") for k in [f"{g['key']}:{r['slug']}"]}
+        out = {guild.default_role.id, guild.me.id}
+        for k in keys:
+            if kr.get(k) and str(kr[k]).isdigit():
+                out.add(int(kr[k]))
+        if cfg.get("staff_role_id") and str(cfg["staff_role_id"]).isdigit():
+            out.add(int(cfg["staff_role_id"]))
+        return out
+
+    async def _apply_over(self, ch, want, managed):
+        new = {t: o for t, o in ch.overwrites.items() if t.id not in managed}
+        new.update(want)
+        cur = {t.id: o for t, o in ch.overwrites.items()}
+        if {t.id: o for t, o in new.items()} == cur:
+            return False
+        try:
+            await ch.edit(overwrites=new, reason="staff channel permissions")
+            await asyncio.sleep(0.5)
+            return True
+        except discord.HTTPException as e:
+            print(f"[setup] couldn't fix perms on #{ch.name}: {e}")
+            return False
+
+    async def sync_private(self, guild):
+        if not guild.me.guild_permissions.manage_roles or not guild.me.guild_permissions.manage_channels:
+            return 0
+        cfg = read_cfg(guild.id)
+        layout = cfg.get("server_layout") or {}
+        managed = self.managed_targets(guild, cfg)
+        fixed = 0
+        for cid, v in (layout.get("categories") or {}).items():
+            cat = guild.get_channel(int(cid))
+            rule = sl.channel_rule(v.get("key"), None)
+            if cat is None or not rule or not rule["private"]:
+                continue
+            if await self._apply_over(cat, self.private_over(guild, rule, False, cfg), managed):
+                fixed += 1
+        for cid, v in (layout.get("channels") or {}).items():
+            rule = sl.channel_rule(v.get("section"), v.get("base"))
+            ch = guild.get_channel(int(cid))
+            if ch is None or not rule or not rule["private"]:
+                continue
+            if await self._apply_over(ch, self.private_over(guild, rule, v.get("kind") == "voice", cfg), managed):
+                fixed += 1
+        return fixed
+
+    async def add_staff_extras(self, guild):
+        if not guild.me.guild_permissions.manage_channels:
+            return 0
+        cfg = read_cfg(guild.id)
+        layout = cfg.get("server_layout") or {}
+        cat_id = next((int(c) for c, v in (layout.get("categories") or {}).items() if v.get("key") == "staff"), None)
+        cat = guild.get_channel(cat_id) if cat_id else None
+        if cat is None:
+            return 0
+        have = {v["key"] for c, v in (layout.get("channels") or {}).items() if guild.get_channel(int(c))}
+        plan = sl.build_plan(layout.get("style") or sl.DEFAULT_STYLE, ["staff"], layout.get("game_layout") or "grouped",
+                             layout.get("theme") or sl.DEFAULT_THEME, layout.get("pattern"), layout.get("cat_pattern"))
+        if not plan:
+            return 0
+        made = {}
+        chans = plan[0]["channels"]
+        for i, ch in enumerate(chans):
+            if ch["key"] in have or ch.get("min_tier", 1) < 4:
+                continue
+            rule = sl.channel_rule("staff", ch["base"])
+            over = self.private_over(guild, rule, ch["kind"] == "voice", cfg)
+            try:
+                if ch["kind"] == "voice":
+                    c = await guild.create_voice_channel(ch["name"], category=cat, overwrites=over, reason="staff channels")
+                else:
+                    c = await guild.create_text_channel(ch["name"], category=cat, overwrites=over, reason="staff channels")
+            except discord.HTTPException as e:
+                print(f"[setup] couldn't make {ch['base']} in {guild.name}: {e}")
+                continue
+            made[str(c.id)] = {"key": ch["key"], "base": ch["base"], "emoji": ch["emoji"], "kind": ch["kind"],
+                               "section": "staff", "pos": i, "total": len(chans)}
+            await asyncio.sleep(0.5)
+        if made:
+            def save(g):
+                g.setdefault("server_layout", {}).setdefault("channels", {}).update(made)
+            await update_cfg(guild.id, save)
+        return len(made)
 
     async def ensure_role(self, guild, cfg_key, name, color, perms=None, hoist=False):
         rid = read_cfg(guild.id).get(cfg_key)
@@ -448,6 +582,8 @@ class ServerSetup(commands.Cog):
             g['quiet_channels'] = sorted(set(g.get('quiet_channels') or []) | quiet)
             g['server_layout'] = new_layout
         await update_cfg(guild.id, save_all)
+        await say("locking staff channels to the right ranks…")
+        await self.sync_private(guild)
 
         posted = []
         if post_panels:
@@ -698,6 +834,9 @@ class ServerSetup(commands.Cog):
                     if gdef.get("bind") and r.get("at"):
                         g.setdefault(gdef["bind"], {}).setdefault(str(r["at"]), rid)
         await update_cfg(guild.id, save)
+        if progress:
+            await progress("giving each rank the staff channels it should see…")
+        permfix = await self.sync_private(guild)
 
         posted = []
         channel = guild.get_channel(channel_id) if channel_id else None
@@ -711,6 +850,8 @@ class ServerSetup(commands.Cog):
         if flat:
             msg += ("\n⚠️ Discord has all your roles stacked on one spot, so I can't sort them yet. open Server Settings → Roles, "
                     "drag any role down one and back up (that makes Discord number them all), then run `/setup roles` again")
+        if permfix:
+            msg += f"\n🔒 fixed who can see {permfix} staff/log channel(s)"
         if stuck:
             msg += f"\n⚠️ {stuck} are above my role so I couldn't move them - drag my role to the top in Server Settings → Roles and run this again"
         if failed:

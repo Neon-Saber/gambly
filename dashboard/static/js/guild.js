@@ -577,7 +577,9 @@ RENDER.games = async function () {
 
 function previewText(tpl, kind) {
   const fill = { user: '<span class="mention">@new member</span>', username: 'new member', server: esc(STATE.name), membercount: String(STATE.users.length + 1), level: '5' };
-  const def = kind === 'welcome' ? 'welcome {user} to **{server}**! you\'re member #{membercount}' : '{user} just reached **level {level}**!';
+  if (kind === 'goodbye') fill.membercount = String(Math.max(STATE.users.length - 1, 0));
+  const def = kind === 'welcome' ? 'welcome {user} to **{server}**! you\'re member #{membercount}'
+    : kind === 'goodbye' ? '**{username}** left **{server}**. we\'re down to {membercount}. their chips stay in the house 🪦' : '{user} just reached **level {level}**!';
   return esc(tpl || def).replace(/\{(user|username|server|membercount|level)\}/g, (m, k) => fill[k]).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 }
 
@@ -596,6 +598,17 @@ RENDER.leveling = async function () {
         <button class="btn gold" type="submit" style="margin-top:14px">Save welcome</button>
       </form>
       <div><h2 class="sec-title">what it looks like</h2><p class="sec-sub">updates as you type.</p>${pv('w-pv', 'welcome', STATE.welcome_message)}</div>
+    </div>
+    <div class="cols" style="margin-top:6px">
+      <form class="box" id="b-form" novalidate>
+        <div class="box-h"><h2>member left message</h2></div>
+        ${sw('b-on', STATE.goodbye_enabled, 'post something when someone leaves')}
+        <div class="field" style="margin-bottom:14px"><label for="b-ch">channel</label><select id="b-ch"></select><span class="hint">blank uses the welcome channel</span><span class="err-msg" hidden></span></div>
+        <div class="field"><label for="b-msg">message</label><textarea id="b-msg" rows="3" maxlength="1500" placeholder="{username} left {server}.">${esc(STATE.goodbye_message || '')}</textarea>
+          <span class="hint">use <code>{username}</code> <code>{user}</code> <code>{server}</code> <code>{membercount}</code>. <code>{username}</code> reads better here, since they can't see the ping anymore. blank uses the default.</span></div>
+        <button class="btn gold" type="submit" style="margin-top:14px">Save leave message</button>
+      </form>
+      <div><h2 class="sec-title">what it looks like</h2><p class="sec-sub">updates as you type.</p>${pv('b-pv', 'goodbye', STATE.goodbye_message)}</div>
     </div>
     <div class="cols" style="margin-top:6px">
       <form class="box" id="l-form" novalidate>
@@ -624,11 +637,17 @@ RENDER.leveling = async function () {
       <button class="btn gold" type="submit">Save counter</button>
     </form>`;
   $('w-msg').addEventListener('input', (e) => { $('w-pv').innerHTML = previewText(e.target.value, 'welcome'); });
+  $('b-msg').addEventListener('input', (e) => { $('b-pv').innerHTML = previewText(e.target.value, 'goodbye'); });
   $('l-msg').addEventListener('input', (e) => { $('l-pv').innerHTML = previewText(e.target.value, 'level'); });
   const needCh = (onId, chId, what) => setErr(trig(chId), $(onId).checked && !$(chId).value ? `pick a ${what} or turn it off` : '');
   bindForm($('w-form'), {
     key: 'welcome', validate: () => needCh('w-on', 'w-ch', 'channel'),
     save: async () => { const r = await apiPost(`/api/guild/${GID}/welcome_config`, { welcome_enabled: $('w-on').checked, welcome_channel_id: $('w-ch').value || null, welcome_message: $('w-msg').value }); if (r) { toast('welcome saved', 'ok'); refresh(); } return !!r; },
+  });
+  bindForm($('b-form'), {
+    key: 'goodbye',
+    validate: () => setErr(trig('b-ch'), $('b-on').checked && !$('b-ch').value && !$('w-ch').value ? 'pick a channel (or set a welcome channel)' : ''),
+    save: async () => { const r = await apiPost(`/api/guild/${GID}/welcome_config`, { goodbye_enabled: $('b-on').checked, goodbye_channel_id: $('b-ch').value || null, goodbye_message: $('b-msg').value }); if (r) { toast('leave message saved', 'ok'); refresh(); } return !!r; },
   });
   bindForm($('l-form'), {
     key: 'levels',
@@ -641,6 +660,7 @@ RENDER.leveling = async function () {
   });
   const [board] = await Promise.all([apiGet(`/api/guild/${GID}/level_leaderboard`), loadLists()]);
   fillSelect('w-ch', textChannels(STATE.welcome_channel_id));
+  fillSelect('b-ch', textChannels(STATE.goodbye_channel_id));
   fillSelect('l-ch', textChannels(STATE.level_channel_id));
   fillSelect('mc-ch', pickerOptions(CHANNELS ? CHANNELS.voice : null, STATE.member_count_channel_id));
   roleRows('lr', STATE.level_roles, 'level_roles', 'level', 0, 1000);
