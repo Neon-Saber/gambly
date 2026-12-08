@@ -109,6 +109,7 @@ class Automod(commands.Cog):
         self.recent = defaultdict(deque)
         self.cfgs = {}
         self.staff = {}
+        self.wiped = {}
 
     def gcfg(self, guild):
         hit = self.cfgs.get(guild.id)
@@ -215,6 +216,10 @@ class Automod(commands.Cog):
         except Exception:
             pass
         key = text or "|".join(a.filename for a in message.attachments)
+        w = self.wiped.get((message.guild.id, message.author.id))
+        if w and w[0] == key and now < w[1]:
+            await self.zap(message)
+            return True
         q = self.recent[(message.guild.id, message.author.id)]
         q.append((now, key, message))
         while q and now - q[0][0] > RAID_WINDOW:
@@ -224,6 +229,7 @@ class Automod(commands.Cog):
         if len(chans) < RAID_CHANNELS and len(same) < RAID_REPEATS:
             return False
         q.clear()
+        self.wiped[(message.guild.id, message.author.id)] = (key, now + RAID_WINDOW)
         _, timed = await asyncio.gather(self.wipe(same), self.timeout(message.author, SPAM_TIMEOUT, "spam raid"))
         await self.alert(message.guild, "spam wiped", message.author, message.channel,
                          f"same message {len(same)}x across {len(chans)} channel(s) in {RAID_WINDOW}s", message.content,
