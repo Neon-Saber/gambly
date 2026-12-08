@@ -15,6 +15,7 @@ import logging_utils
 import embeds
 import cog_utils as cu
 import store
+import vices
 from cogs.moderation import load_warnings, save_warnings
 
 TOKEN = os.getenv("DISCORD_TOKEN", "PUT_YOUR_BOT_TOKEN_HERE")
@@ -886,7 +887,7 @@ _CMD_HASH_FILE = Path(__file__).parent / ".command_hash.json"
 
 
 HOME_ONLY = {"mod", "casino", "admin", "owner", "setup", "report", "Report Message", "rank", "levels", "status",
-             "close-ticket", "leaderboard", "give", "rob", "bounty", "bounties", "duel", "debtors", "lottery", "buyticket"}
+             "close-ticket", "leaderboard", "give", "rob", "bounty", "bounties", "duel", "debtors", "lottery", "buyticket", "revive"}
 
 
 def scope_commands():
@@ -1085,7 +1086,7 @@ bot.casino = _types.SimpleNamespace(
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
-             "cogs.games_plus", "cogs.economy_plus", "cogs.server_setup", "cogs.staff"):
+             "cogs.games_plus", "cogs.economy_plus", "cogs.server_setup", "cogs.staff", "cogs.vices"):
     try:
         bot.load_extension(_ext)
         print(f"loaded {_ext}")
@@ -1133,7 +1134,7 @@ HELP_CATS = [
     ("home", "🏠", "Home", [], "all"),
     ("econ", "💰", "Economy", ["money", "bank & loans", "free chips", "your data"], "all"),
     ("games", "🎲", "Games", ["classic games", "/play games", "multiplayer"], "all"),
-    ("shop", "🛒", "Shop & Biz", ["shop", "business & upgrades", "rebirth"], "all"),
+    ("shop", "🛒", "Shop & Biz", ["shop", "business & upgrades", "rebirth", "vices"], "all"),
     ("server", "🏡", "Server", ["social", "levels", "tickets & reports", "roles"], "server"),
     ("security", "🛡️", "Security", ["security"], "mod"),
     ("staff", "🎰", "Casino & Admin", ["casino staff", "admin", "rules for staff"], "staff"),
@@ -1482,7 +1483,8 @@ async def do_work(ctx):
     space = get_space(ctx)
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
-    cooldown = WORK_WAIT - (900 if a["upgrades"].get("resume") else 0)  # resume upgrade: -15m
+    vm = vices.mods(a)
+    cooldown = int((WORK_WAIT - (900 if a["upgrades"].get("resume") else 0)) * vm["cd"])  # resume upgrade: -15m
     left = cooldown - (time.time() - a["last_work"])
     if left > 0:
         m = int(left / 60)
@@ -1500,6 +1502,9 @@ async def do_work(ctx):
     if a.get("rebirths"):
         earned = int(earned * rebirth_mult(a))
         briefcase_note += f" (rebirth x{a['rebirths']} bonus)"
+    if vm["earn"] != 1:
+        earned = int(earned * vm["earn"])
+        briefcase_note += f" ({', '.join(vm['notes'])})"
     if a.get("midas"):
         earned *= 2
         a["midas"] = False
@@ -1525,7 +1530,8 @@ async def do_crime(ctx):
     space = get_space(ctx)
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
-    left = CRIME_WAIT - (time.time() - a["last_crime"])
+    vm = vices.mods(a)
+    left = CRIME_WAIT * vm["cd"] - (time.time() - a["last_crime"])
     if left > 0:
         m = int(left / 60)
         await reply(ctx, content=f"lay low for {m}m before pulling something else", ephemeral=True)
@@ -1534,7 +1540,7 @@ async def do_crime(ctx):
     used_dice = bool(a.get("lucky_dice"))
     if used_dice:
         a["lucky_dice"] = False
-    if used_dice or random.random() < (0.6 + rebirth_luck(a)):
+    if used_dice or random.random() < (0.6 + rebirth_luck(a) + vm["luck"]):
         earned = random.randint(200, 500)
         note = ""
         if a["upgrades"].get("silver_tongue"):
@@ -1547,6 +1553,9 @@ async def do_crime(ctx):
         if a.get("rebirths"):
             earned = int(earned * rebirth_mult(a))
             note += f" (rebirth x{a['rebirths']} bonus)"
+        if vm["earn"] != 1:
+            earned = int(earned * vm["earn"])
+            note += f" ({', '.join(vm['notes'])})"
         if a.get("midas"):
             earned *= 2
             a["midas"] = False
@@ -1581,7 +1590,8 @@ async def do_beg(ctx):
     space = get_space(ctx)
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
-    left = BEG_WAIT - (time.time() - a["last_beg"])
+    vm = vices.mods(a)
+    left = BEG_WAIT * vm["cd"] - (time.time() - a["last_beg"])
     if left > 0:
         m = int(left / 60) + 1
         await reply(ctx, content=f"give it a minute, {m}m left before you can beg again", ephemeral=True)
@@ -1591,7 +1601,7 @@ async def do_beg(ctx):
         save(econ, econ_file_for(space))
         await reply(ctx, content="nobody had any change on them. bal: " + chips(a["bal"]))
         return
-    earned = random.randint(5, 40)
+    earned = int(random.randint(5, 40) * vm["beg"])
     a["bal"] += earned
     save(econ, econ_file_for(space))
     lines = ["a stranger tossed you some spare change", "someone felt bad and chipped in", "you found a few chips on the ground"]
@@ -1687,7 +1697,7 @@ async def do_rob(ctx, target):
     if a.get("night_vision"):
         a["night_vision"] = False
         night_vision_note = f" ({target.display_name} had {chips(t['bal'])} on hand)"
-    if used_lockpick or random.random() < (0.4 + rebirth_luck(a)):
+    if used_lockpick or random.random() < (0.4 + rebirth_luck(a) + vices.mods(a)["luck"]):
         if t.get("insurance"):
             t["insurance"] = False
             save(econ)

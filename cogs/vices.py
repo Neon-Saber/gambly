@@ -1,0 +1,365 @@
+import random
+import time
+
+import discord
+from discord import Option
+from discord.ext import commands
+
+import config_schema as cfgschema
+import perms
+import store
+import vices as vx
+from casino_kit import Kit, bar
+
+ALLOW = {"help", "balance", "profile", "stats", "status", "vstatus", "revive", "deletemydata", "report",
+         "Report Message", "close-ticket", "leaderboard", "rank", "levels", "games", "achievements",
+         "inventory", "shop", "vshop", "collection"}
+STAFF_TOPS = {"mod", "casino", "admin", "owner", "setup"}
+ITEM_CHOICES = list(vx.ITEMS)
+
+
+class Denied(commands.CheckFailure):
+    pass
+
+
+def fmt_left(secs):
+    secs = int(max(0, secs))
+    h, m = secs // 3600, (secs % 3600) // 60
+    return f"{h}h {m}m" if h else f"{max(1, m)}m"
+
+
+def is_staff(member):
+    try:
+        return perms.tier_of(member) >= perms.CASINO_TIER or "dealer" in perms.sides(member)
+    except Exception:
+        return False
+
+
+class RiskyUse(discord.ui.View):
+    def __init__(self, cog, owner, item, chance):
+        super().__init__(timeout=30)
+        self.cog, self.owner, self.item, self.chance = cog, owner, item, chance
+        self.message = None
+
+    async def interaction_check(self, i):
+        if i.user.id != self.owner.id:
+            await i.response.send_message("not yours", ephemeral=True)
+            return False
+        return True
+
+    async def on_timeout(self):
+        for c in self.children:
+            c.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(content="you thought better of it.", view=self)
+            except discord.HTTPException:
+                pass
+
+    @discord.ui.button(label="Use it anyway", style=discord.ButtonStyle.danger)
+    async def go(self, b, i):
+        for c in self.children:
+            c.disabled = True
+        text = await self.cog.do_use(i.user, self.cog.kit.space_of(i), self.item)
+        await i.response.edit_message(content=text, view=self)
+
+    @discord.ui.button(label="Nah", style=discord.ButtonStyle.secondary)
+    async def stop_it(self, b, i):
+        for c in self.children:
+            c.disabled = True
+        await i.response.edit_message(content="good call, you put it away.", view=self)
+
+
+class Vices(commands.Cog):
+    vice = discord.SlashCommandGroup("vice", "drinks, smokes and other bad habits")
+
+    def __init__(self, bot):
+        self.bot = bot
+        self.kit = Kit(bot)
+        self.c = bot.casino
+        bot.add_check(self.dead_check)
+
+    def cog_unload(self):
+        self.bot.remove_check(self.dead_check)
+
+    def enabled(self, space):
+        if not isinstance(getattr(space, "id", None), int):
+            return True
+        return self.c.get_guild_cfg(self.c.loadCfg(), space).get("vices_enabled", True)
+
+    async def dead_check(self, ctx):
+        cmd = ctx.command
+        if cmd is None:
+            return True
+        name, top = cmd.name, cmd.qualified_name.split()[0]
+        if name in ALLOW or top in STAFF_TOPS or name in perms.MOD_TIERS or name in perms.CASINO_CMDS \
+                or name in perms.HOST_CMDS:
+            return True
+        space = self.c.get_space(ctx)
+        if not self.enabled(space):
+            return True
+        econ = self.c.loadEcon(self.c.econ_file_for(space))
+        u = (econ.get(str(space.id)) or {}).get("users", {}).get(str(ctx.author.id))
+        if not u or not vx.is_dead(u):
+            return True
+        msg = (f"💀 you're dead ({u['vices'].get('cause') or 'unknown causes'}). you're back in "
+               f"**{fmt_left(vx.dead_left(u))}**, or someone can `/revive` you")
+        if isinstance(ctx, discord.ApplicationContext):
+            await ctx.respond(msg, ephemeral=True)
+        else:
+            await ctx.send(msg)
+        raise Denied()
+
+    async def off_reply(self, ctx, space):
+        if self.enabled(space):
+            return False
+        await self.kit.reply(ctx, content="vices are switched off on this server", ephemeral=True)
+        return True
+
+    async def _shop(self, ctx):
+        e = discord.Embed(title="🍸 the back room", color=0x9B59B6,
+                          description="everything here is made up and only does game stuff. "
+                                      "using things builds addiction, and using too much too fast can put you in hospital.")
+        for kind, label in (("drug", "💊 pills & powders"), ("alcohol", "🍺 drinks"), ("smoke", "🚬 smokes"), ("vape", "💨 vapes")):
+            lines = [f"{it['emoji']} **{it['label']}** `{key}` · {self.kit.chips(it['price'])}\n{it['blurb']}"
+                     for key, it in vx.ITEMS.items() if it["kind"] == kind]
+            e.add_field(name=f"{label} (one every {vx.KIND_WAIT[kind] // 60}m)", value="\n".join(lines), inline=False)
+        e.set_footer(text="/vice buy <item> · /vice use <item> · /vice status")
+        await self.kit.reply(ctx, embed=e)
+
+    async def _buy(self, ctx, item, qty):
+        space = self.c.get_space(ctx)
+        if await self.off_reply(ctx, space):
+            return
+        item = (item or "").lower().strip()
+        if item not in vx.ITEMS:
+            return await self.kit.reply(ctx, content="not on the menu, check `/vice shop`", ephemeral=True)
+        if self.c.is_banned(ctx.author, space):
+            return await self.kit.reply(ctx, content="you're banned from the economy here", ephemeral=True)
+        out = {}
+
+        def fn(a):
+            out["err"] = vx.buy(a, item, qty)
+            out["bal"] = a["bal"]
+            out["have"] = vx.get(a)["inv"].get(item, 0)
+        await self.kit.with_account(space, ctx.author, fn)
+        if out["err"]:
+            return await self.kit.reply(ctx, content=out["err"], ephemeral=True)
+        it = vx.ITEMS[item]
+        self.c.log_event(space.name, f"{ctx.author.display_name} bought {qty}x {item} ({self.kit.chips(it['price'] * qty)})")
+        await self.kit.reply(ctx, content=f"{it['emoji']} bought {qty}x **{it['label']}** for {self.kit.chips(it['price'] * qty)}. "
+                                          f"you have {out['have']}. wallet: {self.kit.chips(out['bal'])}")
+
+    async def do_use(self, member, space, item):
+        out = {}
+
+        def fn(a):
+            out.update(vx.use(a, item))
+            out["bal"] = a["bal"]
+        await self.kit.with_account(space, member, fn)
+        if out.get("error"):
+            return out["error"]
+        it = vx.ITEMS[item]
+        if out.get("overdose"):
+            self.c.log_event(space.name, f"{member.display_name} overdosed on {item} and lost {self.kit.chips(out['lost'])}")
+            return (f"🚑 you used **{it['label']}** one too many times and collapsed. you got rushed to hospital "
+                    f"and you're out of the game for **{fmt_left(vx.DEATH_SECS)}**. the bill took {self.kit.chips(out['lost'])}.\n"
+                    f"a friend can `/revive` you sooner.")
+        return (f"{it['emoji']} you used **{it['label']}**: {it['blurb']}."
+                + (f"\n⚠️ your body's struggling, {out['risk'] * 100:.0f}% risk on that one. ease off for a bit." if out["risk"] else ""))
+
+    async def _use(self, ctx, item):
+        space = self.c.get_space(ctx)
+        if await self.off_reply(ctx, space):
+            return
+        item = (item or "").lower().strip()
+        if item not in vx.ITEMS:
+            return await self.kit.reply(ctx, content="not a thing you can use, check `/vice shop`", ephemeral=True)
+        econ = self.c.loadEcon(self.c.econ_file_for(space))
+        a = self.c.acct(econ, space, ctx.author)
+        err = vx.check_use(a, item)
+        if err:
+            return await self.kit.reply(ctx, content=err, ephemeral=True)
+        chance = vx.preview(a, item)
+        if chance > 0:
+            view = RiskyUse(self, ctx.author, item, chance)
+            return await self.kit.reply(ctx, content=f"⚠️ you've had a lot already. using **{vx.ITEMS[item]['label']}** now has a "
+                                                     f"**{chance * 100:.0f}%** chance of sending you to hospital. sure?", view=view)
+        await self.kit.reply(ctx, content=await self.do_use(ctx.author, space, item))
+
+    async def _status(self, ctx, who):
+        who = who or ctx.author
+        space = self.c.get_space(ctx)
+        econ = self.c.loadEcon(self.c.econ_file_for(space))
+        a = self.c.acct(econ, space, who)
+        now = time.time()
+        v = vx.tick(a, now)
+        m = vx.mods(a, now)
+        e = discord.Embed(title=f"🩺 {who.display_name}", color=0x95A5A6 if v["dead_until"] > now else 0x2ECC71)
+        if v["dead_until"] > now:
+            e.description = f"💀 **dead** ({v['cause']}), back in {fmt_left(v['dead_until'] - now)}"
+        e.add_field(name="addiction", value=f"{bar(int(v['addict']), 100)} {int(v['addict'])}/100", inline=False)
+        e.add_field(name="strain", value=f"{bar(int(min(v['strain'], 100)), 100)} {int(v['strain'])}"
+                    + (f" · {vx.risk(v['strain']) * 100:.0f}% risk now" if vx.risk(v["strain"]) else ""), inline=False)
+        if v["drunk"]:
+            e.add_field(name="drunk", value="🍺" * v["drunk"], inline=True)
+        fx = [f"{x['label']} · {fmt_left(x['until'] - now)}" for x in v["effects"]]
+        e.add_field(name="active", value="\n".join(fx) or "nothing", inline=True)
+        shown = {k: m[k] for k in ("luck", "earn", "beg", "cd")}
+        e.add_field(name="right now", value=(f"luck {shown['luck'] * 100:+.0f}% · earnings x{shown['earn']:.2f} · "
+                                             f"beg x{shown['beg']:.2f} · cooldowns x{shown['cd']:.2f}"), inline=False)
+        if who == ctx.author:
+            inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {k} x{n}" for k, n in v["inv"].items() if k in vx.ITEMS)
+            e.add_field(name="stash", value=inv or "empty", inline=False)
+        e.set_footer(text=f"deaths: {v['deaths']}")
+        await self.kit.reply(ctx, embed=e, ephemeral=who == ctx.author and isinstance(ctx, discord.ApplicationContext))
+
+    async def _revive(self, ctx, target):
+        if not self.c.need_guild(ctx):
+            return await self.kit.reply(ctx, content="reviving only works in the server", ephemeral=True)
+        space = ctx.guild
+        if await self.off_reply(ctx, space):
+            return
+        if target.id == ctx.author.id:
+            return await self.kit.reply(ctx, content="you can't revive yourself, ask someone else or wait it out", ephemeral=True)
+        if target.bot:
+            return await self.kit.reply(ctx, content="bots don't die", ephemeral=True)
+        staff = is_staff(ctx.author)
+        out = {}
+        f = self.c.econ_file_for(space)
+        async with store.locked(f):
+            econ = self.c.loadEcon(f)
+            a = self.c.acct(econ, space, ctx.author)
+            b = self.c.acct(econ, space, target)
+            now = time.time()
+            va, vb = vx.tick(a, now), vx.tick(b, now)
+            if va["dead_until"] > now:
+                out["err"] = "you're dead yourself"
+            elif vb["dead_until"] <= now:
+                out["err"] = f"{target.display_name} isn't dead"
+            elif not staff and now - va["last_revive"] < vx.REVIVE_WAIT:
+                out["err"] = f"you're still worn out from the last one, try again in {fmt_left(vx.REVIVE_WAIT - (now - va['last_revive']))}"
+            elif not staff and a["bal"] < vx.REVIVE_COST:
+                out["err"] = f"a revive costs {self.kit.chips(vx.REVIVE_COST)} in medical supplies"
+            else:
+                if not staff:
+                    a["bal"] -= vx.REVIVE_COST
+                    va["last_revive"] = now
+                vx.revive(b, now)
+                self.c.save(econ, f)
+        if out.get("err"):
+            return await self.kit.reply(ctx, content=out["err"], ephemeral=True)
+        self.c.log_event(space.name, f"{ctx.author.display_name} revived {target.display_name}" + (" (staff)" if staff else ""))
+        await self.kit.reply(ctx, content=f"💉 {ctx.author.mention} brought {target.mention} back to life"
+                                          + ("" if staff else f" ({self.kit.chips(vx.REVIVE_COST)} in supplies)"))
+
+    async def _toggle(self, ctx, on):
+        if not self.c.need_guild(ctx):
+            return await self.kit.reply(ctx, content="server only", ephemeral=True)
+        if perms.tier_of(ctx.author) < 6:
+            return await self.kit.reply(ctx, content="floor managers and up only", ephemeral=True)
+        async with store.locked(cfgschema.CFG_FILE):
+            cfg = self.c.loadCfg()
+            self.c.get_guild_cfg(cfg, ctx.guild)["vices_enabled"] = on
+            self.c.saveCfg(cfg)
+        self.c.log_event(ctx.guild.name, f"{ctx.author.display_name} turned vices {'on' if on else 'off'}")
+        await self.kit.reply(ctx, content=f"vices are now **{'on' if on else 'off'}**"
+                                          + ("" if on else ". nobody can buy or use them, and dead players can play again"))
+
+    async def _crisis(self, ctx):
+        if random.random() >= vx.CRISIS_CHANCE or ctx.command is None:
+            return
+        top = ctx.command.qualified_name.split()[0]
+        if top in STAFF_TOPS or ctx.command.name in ALLOW:
+            return
+        space = self.c.get_space(ctx)
+        if not self.enabled(space):
+            return
+        out = {}
+
+        def fn(a):
+            r = vx.maybe_crisis(a, roll=0)
+            if r:
+                out.update(r)
+                out["bal"] = a["bal"]
+        try:
+            await self.kit.with_account(space, ctx.author, fn)
+        except Exception as e:
+            print(f"[vices] crisis failed: {e}")
+            return
+        if not out:
+            return
+        c = out["crisis"]
+        text = (f"🚗 **midlife crisis!** {ctx.author.mention} {c['title']}. {c['text']}"
+                + (f"\nit cost {self.kit.chips(out['take'])}." if out["take"] else ""))
+        self.c.log_event(space.name, f"{ctx.author.display_name} had a midlife crisis ({c['key']}, -{self.kit.chips(out['take'])})")
+        try:
+            if isinstance(ctx, discord.ApplicationContext):
+                await ctx.send_followup(text)
+            else:
+                await ctx.send(text)
+        except discord.HTTPException:
+            pass
+
+    @commands.Cog.listener()
+    async def on_application_command_completion(self, ctx):
+        await self._crisis(ctx)
+
+    @commands.Cog.listener()
+    async def on_command_completion(self, ctx):
+        await self._crisis(ctx)
+
+    @vice.command(name="shop", description="drinks, smokes and other made-up stuff")
+    async def shop(self, ctx):
+        await self._shop(ctx)
+
+    @vice.command(name="buy", description="buy something from the back room")
+    async def buy(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES),
+                  amount: Option(int, "how many (1-20)", min_value=1, max_value=20, required=False) = 1):
+        await self._buy(ctx, item, amount)
+
+    @vice.command(name="use", description="use something from your stash")
+    async def use(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES)):
+        await self._use(ctx, item)
+
+    @vice.command(name="status", description="addiction, strain, effects and whether you're dead")
+    async def status(self, ctx, user: Option(discord.Member, "who", required=False) = None):
+        await self._status(ctx, user)
+
+    @vice.command(name="toggle", description="turn vices on or off for this server (floor manager+)")
+    async def toggle(self, ctx, state: Option(str, "on or off", choices=["on", "off"])):
+        await self._toggle(ctx, state == "on")
+
+    @commands.slash_command(name="revive", description="bring a dead player back")
+    async def revive(self, ctx, user: Option(discord.Member, "who")):
+        await self._revive(ctx, user)
+
+    @commands.command(name="vshop", aliases=["vices"], help="drinks, smokes and other made-up stuff")
+    async def vshop_cmd(self, ctx):
+        await self._shop(ctx)
+
+    @commands.command(name="vbuy", help="buy something from the back room")
+    async def vbuy_cmd(self, ctx, item: str, amount: int = 1):
+        await self._buy(ctx, item, amount)
+
+    @commands.command(name="vuse", aliases=["drink", "smoke", "vape", "take"], help="use something from your stash")
+    async def vuse_cmd(self, ctx, item: str):
+        await self._use(ctx, item)
+
+    @commands.command(name="vstatus", aliases=["health"], help="addiction, strain, effects and whether you're dead")
+    async def vstatus_cmd(self, ctx, user: discord.Member = None):
+        await self._status(ctx, user)
+
+    @commands.command(name="revive", help="bring a dead player back")
+    async def revive_cmd(self, ctx, user: discord.Member):
+        await self._revive(ctx, user)
+
+    @commands.command(name="vicetoggle", help="turn vices on or off for this server (floor manager+)")
+    async def vicetoggle_cmd(self, ctx, state: str):
+        if state.lower() not in ("on", "off"):
+            return await ctx.send("use `on` or `off`")
+        await self._toggle(ctx, state.lower() == "on")
+
+
+def setup(bot):
+    bot.add_cog(Vices(bot))

@@ -8,6 +8,7 @@ from discord import Option
 from discord.ext import commands
 
 import cog_utils as cu
+import vices
 from casino_kit import Kit, bar
 
 WEEKLY_AMT, WEEKLY_WAIT = 2_000, 7 * 86400
@@ -306,12 +307,13 @@ class EconomyPlus(commands.Cog):
 
         def fn(a):
             key = f"last_{kind}"
-            left = a.get(key, 0) + GATHER_WAIT - time.time()
+            vm = vices.mods(a)
+            left = a.get(key, 0) + GATHER_WAIT * vm["cd"] - time.time()
             if left > 0:
                 out["left"] = left
                 return
             name, emoji, value, _, rarity = random.choices(table, weights=[t[3] for t in table])[0]
-            value = int(value * rebirth_mult(a))
+            value = int(value * rebirth_mult(a) * vm["earn"])
             a[key] = time.time()
             a["bal"] += value
             col = a.setdefault('collection', {})

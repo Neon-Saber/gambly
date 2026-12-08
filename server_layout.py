@@ -147,7 +147,8 @@ SECTIONS = [
         {"base": "trivia", "emoji": "🧠", "cmds": ["trivia"]},
         {"base": "bank", "emoji": "🏦", "cmds": ["deposit", "withdraw", "loan", "repay", "invest"]},
         {"base": "shop", "emoji": "🛒", "cmds": ["shop", "buy", "use", "pawn", "inventory", "craft", "business",
-                                                "buybusiness", "collect", "upgrades", "buyupgrade", "rebirth"]},
+                                                "buybusiness", "collect", "upgrades", "buyupgrade", "rebirth",
+                                                "vice", "vshop", "vbuy", "vuse"]},
     ]},
     {'key': 'casino', 'title': 'casino', 'emoji': '🎰', 'default': True, 'channels': [
         {"base": "casino-guide", "emoji": "📖", "readonly": True, "panel": "games"},

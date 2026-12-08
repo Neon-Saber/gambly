@@ -29,6 +29,10 @@ HELP_TEXT = (
     "`upgrades` · `buyupgrade <name>` - permanent boosts\n\n"
     "**rebirth**\n"
     "`rebirth` - once you're rich enough, reset for a permanent earnings + luck boost (7 max). badges stay\n\n"
+    "**vices & life**\n"
+    "`/vice shop` · `/vice buy <item>` · `/vice use <item>` · `/vice status` - made-up drinks, smokes and pills with "
+    "short boosts. they build addiction (withdrawal cuts your earnings) and too many too fast puts you in hospital. "
+    "dead players can't play for 30m unless someone uses `revive <user>`. watch out for the odd midlife crisis\n\n"
     "**social** (main server only)\n"
     "`give <user> <amt>` · `rob <user>` · `bounty <user> <amt>` · `bounties` · `leaderboard` · `debtors`\n\n"
     "**levels**\n"
@@ -65,7 +69,7 @@ HELP_TEXT = (
 GROUPS = [
     ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "your data"]),
     ("games", "Games", "everyone", ["classic games", "/play games", "multiplayer"]),
-    ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth"]),
+    ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices"]),
     ("server", "Server", "members of the main server", ["social", "levels", "tickets & reports", "roles"]),
     ("security", "Security staff", "trial security and up", ["security"]),
     ("staff", "Casino staff & admins", "dealers, floor managers and up", ["casino staff", "admin", "rules for staff"]),
@@ -91,13 +95,15 @@ FAQ = [
      "In the bot commands channel, or the channel made for that thing: daily and quests in daily, work and crime in work, deposits and loans in bank, buying stuff in shop, and every game at its own table. If you use one in the wrong place the bot tells you where it goes."),
     ("Why did my command get deleted in general?",
      "Chat and media channels like general, media and memes are for talking, so commands there get removed and the bot points you to bot commands. Staff commands like warn and purge work anywhere, but games and earning go in their channels for everyone, staff included."),
+    ("I died. What now?",
+     "Using too many vices too fast can put you in hospital. You lose a bit of your wallet (never your bank), and you can't play for 30 minutes. Anyone in the server can /revive you sooner for a small fee. Help, balance and your status still work while you wait."),
     ("Can I add the bot to my own server?",
      "Not as a server bot. It's locked to one server and leaves anywhere else. You can still use the personal app to play anywhere."),
 ]
 
 
 FAQ_SECTIONS = [
-    ("💰 chips", ["Is any of this real money?", "How do I get chips?"]),
+    ("💰 chips", ["Is any of this real money?", "How do I get chips?", "I died. What now?"]),
     ("📍 where things go", ["Where do I use commands?", "Why did my command get deleted in general?",
                            "A game told me to play it somewhere else. Why?", "I can't see some slash commands."]),
     ("🛡️ staff & rules", ["Who can use staff commands?"]),
