@@ -23,7 +23,7 @@ async def gate(ctx, cmd):
 
 async def target_ok(ctx, member, what):
     if isinstance(member, discord.Member) and not perms.outranks(ctx.author, member):
-        await ctx.respond(f"can't {what} someone ranked the same or above you", ephemeral=True)
+        await ctx.respond(f"you can't {what} someone your rank or higher. take it up the chain", ephemeral=True)
         return False
     return True
 
@@ -138,7 +138,7 @@ class Staff(commands.Cog):
         for t in range(9, 0, -1):
             cmds = sorted(k for k, v in perms.MOD_TIERS.items() if v == t)
             lines.append(f"{'➜ ' if t == mine else ''}**{perms.TIERS[t]}** - {', '.join(cmds) or 'everything below'}")
-        e = discord.Embed(title="staff ladder", color=0xFF6AD5, description="\n".join(lines))
+        e = discord.Embed(title="🪜 the food chain", color=0xFF6AD5, description="\n".join(lines))
         e.add_field(name="side roles", value="🎰 Dealer - chips commands (`/casino`)\n🎤 Event Host - giveaways\n😴 On Break - blocks your staff cmds till you take it off", inline=False)
         e.add_field(name="caps", value="mutes: trial/junior 1h · security 1d · senior 7d · head+ 28d\npurge: trial/junior 25 · security+ 100", inline=False)
         e.set_footer(text=f"you: {perms.TIERS.get(mine, 'member')}")
@@ -161,7 +161,7 @@ class Staff(commands.Cog):
         if not await gate(ctx, "setbalance"):
             return
         if wallet is None and bank is None:
-            return await ctx.respond("give me a wallet or bank amount", ephemeral=True)
+            return await ctx.respond("give me a wallet amount, a bank amount, or both. I'm not a mind reader", ephemeral=True)
         await self.c.do_setbalance(ctx, user, wallet, bank)
 
     @casino.command(name="forgive", description="wipe someone's debt")
@@ -203,7 +203,7 @@ class Staff(commands.Cog):
             else:
                 await member.remove_roles(role, reason=f"/admin role take by {ctx.author}")
         except discord.Forbidden:
-            return await ctx.respond("discord said no - my role probably isn't high enough", ephemeral=True)
+            return await ctx.respond("discord said no. my role probably isn't high enough, drag it up", ephemeral=True)
         self.c.log_event(ctx.guild.name, f"{ctx.author.display_name} {'gave' if give else 'took'} {role.name} {'to' if give else 'from'} {member.display_name}")
         await ctx.respond(f"{'gave' if give else 'took'} {role.mention} {'to' if give else 'from'} {member.mention}",
                           allowed_mentions=discord.AllowedMentions.none())

@@ -132,7 +132,7 @@ class ConfirmBuild(discord.ui.View):
     async def go(self, button, interaction):
         if interaction.user.id != self.author.id:
             return await interaction.response.send_message("not your setup", ephemeral=True)
-        await interaction.response.edit_message(content="🏗️ building… this can take a minute (Discord rate-limits channel creation)",
+        await interaction.response.edit_message(content="🏗️ building… give it a minute, Discord makes me wait between channels",
                                                 embed=None, view=None)
         self.stop()
         async def progress(line):
@@ -146,7 +146,7 @@ class ConfirmBuild(discord.ui.View):
     async def cancel(self, button, interaction):
         if interaction.user.id != self.author.id:
             return await interaction.response.send_message("not your setup", ephemeral=True)
-        await interaction.response.edit_message(content="cancelled", embed=None, view=None)
+        await interaction.response.edit_message(content="cancelled. nothing touched", embed=None, view=None)
         self.stop()
 
 
@@ -468,20 +468,20 @@ class ServerSetup(commands.Cog):
                 continue
             try:
                 if kind == 'rules':
-                    e = discord.Embed(title=f"{guild.name} rules", color=accent,
+                    e = discord.Embed(title="📜 house rules", color=accent,
                                       description="\n\n".join(f"**{i + 1}.** {r}" for i, r in enumerate(sl.RULES_TEXT)))
-                    e.set_footer(text="breaking these can get you warned, muted, kicked, or banned")
+                    e.set_footer(text="break these and it's a warning, a mute, a kick or a ban. staff's choice")
                     await channel.send(embed=e)
                 elif kind == "roles":
-                    e = discord.Embed(title="pick your pings", color=accent,
-                                      description="tap a button to toggle a role. tap again to remove it.\n\n" +
+                    e = discord.Embed(title="🔔 pick your pings", color=accent,
+                                      description="tap to turn a ping on. tap again to turn it off.\n\n" +
                                                   "\n".join(f"{r.get('emoji') or '•'} **{r['name']}**" for r in ping_roles))
                     await channel.send(embed=e, view=SelfRoleView(ping_roles))
                 elif kind == 'tickets':
                     from cogs.tickets import TicketPanelView
-                    e = discord.Embed(title='need help?', color=accent,
-                                      description="click below to open a private ticket with staff - "
-                                                  "questions, reports, appeals, bug bounties, anything.")
+                    e = discord.Embed(title='🎫 something wrong?', color=accent,
+                                      description="hit the button to talk to staff in private. "
+                                                  "questions, reports, ban appeals, bugs you want paid for, whatever.")
                     await channel.send(embed=e, view=TicketPanelView())
                 elif kind == "faq":
                     import help_data
@@ -821,7 +821,7 @@ class ServerSetup(commands.Cog):
         layout = read_cfg(guild.id).get('server_layout') or {}
         kit_made = (read_cfg(guild.id).get('role_kit') or {}).get('created') or []
         if not layout.get('channels') and not layout.get('categories') and not kit_made:
-            return "nothing to undo - `/setup` hasn't made anything here"
+            return "nothing to undo. `/setup` hasn't built anything here yet"
         self.building.add(guild.id)
         gone_ch, gone_roles, failed = set(), set(), 0
         try:
@@ -913,7 +913,7 @@ class ServerSetup(commands.Cog):
     async def setup_undo(self, ctx):
         ch, cats, roles = self.undo_counts(ctx.guild)
         if not (ch or cats or roles):
-            return await ctx.respond("nothing to undo - `/setup` hasn't made anything here", ephemeral=True)
+            return await ctx.respond("nothing to undo. `/setup` hasn't built anything here yet", ephemeral=True)
         await ctx.respond(f"⚠️ this deletes **{ch}** channels, **{cats}** categories and **{roles}** roles that `/setup` made, "
                           "**including every message in those channels**. channels and roles that were already here stay. "
                           "this can't be reversed.", view=ConfirmUndo(self, ctx.author), ephemeral=True)

@@ -74,17 +74,17 @@ import version
 UPDATE_INTERVAL_SECONDS = 60
 
 OPENERS = [
-    "still here, still dealing cards.",
-    "quick check-in from the house.",
-    "everything's ticking along fine.",
-    "just doing my rounds.",
-    "nothing to report - business as usual.",
-    "checking in, all's well on my end.",
+    "still here, still taking your money.",
+    "the house is open. the house is always open.",
+    "lights on, tables hot, nobody's been arrested.",
+    "doing my rounds. somebody owes the shark again.",
+    "nothing to report. the house is winning, as usual.",
+    "still breathing. the slot machines are too.",
 ]
 
-PING_GOOD = ["feeling snappy", "quick as ever", "running smooth"]
-PING_OK = ["a little sluggish, but nothing worth worrying about", "not the fastest right now, still working fine"]
-PING_BAD = ["dragging a bit - might be discord's side, might be worth a peek at the VM if it keeps up"]
+PING_GOOD = ["snappy", "fast as hell", "smooth as a card shark"]
+PING_OK = ["a little slow, nothing to cry about", "bit sluggish, still working"]
+PING_BAD = ["dragging. could be discord, could be the VM. if it keeps up, someone check the box"]
 
 
 class BotStatus(commands.Cog):
@@ -219,12 +219,12 @@ class BotStatus(commands.Cog):
 
     async def _do_status(self, ctx):
         if not ctx.guild:
-            await cu.respond(ctx, "this only makes sense inside a server", ephemeral=True)
+            await cu.respond(ctx, "that's a server thing, not a DM thing", ephemeral=True)
             return
         embed = await self._build_embed(ctx.guild)
         await cu.respond(ctx, embed=embed)
 
-    @commands.slash_command(name="status", description="check in on the bot")
+    @commands.slash_command(name="status", description="is the bot alive? find out")
     async def status(self, ctx):
         await self._do_status(ctx)
 

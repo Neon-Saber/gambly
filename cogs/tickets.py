@@ -35,7 +35,7 @@ class TicketPanelView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Open Ticket", style=discord.ButtonStyle.green,
+    @discord.ui.button(label="talk to staff", style=discord.ButtonStyle.green,
                        emoji="🎫", custom_id="ticket_panel:open")
     async def open_ticket(self, button: discord.ui.Button, interaction: discord.Interaction):
         guild = interaction.guild
@@ -44,7 +44,7 @@ class TicketPanelView(discord.ui.View):
         existing = discord.utils.get(guild.text_channels, name=ticket_channel_name(member))
         if existing:
             return await interaction.response.send_message(
-                f"you already have an open ticket: {existing.mention}", ephemeral=True)
+                f"you've already got one open: {existing.mention}. go yell in there", ephemeral=True)
 
         settings = logging_utils.get_ticket_settings(guild.id)
         category = guild.get_channel(int(settings["category_id"])) if settings["category_id"] else None
@@ -73,14 +73,14 @@ class TicketPanelView(discord.ui.View):
             )
         except discord.Forbidden:
             return await interaction.response.send_message(
-                "I don't have permission to create channels here - ask an admin to check my role's "
-                "permissions (Manage Channels) and try again.", ephemeral=True)
+                "I can't make channels here, I'm missing Manage Channels. ping an admin and tell them to fix my role, "
+                "then try again.", ephemeral=True)
 
         ping = f"<@&{settings['ping_role_id']}> " if settings["ping_role_id"] else ""
         embed = discord.Embed(
-            title="ticket opened",
-            description=f"thanks for reaching out, {member.mention} — staff will be with you shortly.\n"
-                        f"describe your issue below. use the button here to **close** this ticket when you're done.",
+            title="🎫 you've got staff's attention",
+            description=f"alright {member.mention}, someone from staff will be here soon.\n"
+                        f"tell us what happened, screenshots help. hit **close** when you're sorted.",
             color=embeds.COLOR_INFO,
         )
         await channel.send(content=f"{ping}{member.mention}", embed=embed, view=TicketControlView())
@@ -93,12 +93,12 @@ class TicketControlView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Close", style=discord.ButtonStyle.red,
+    @discord.ui.button(label="close", style=discord.ButtonStyle.red,
                        emoji="🔒", custom_id="ticket_panel:close")
     async def close(self, button: discord.ui.Button, interaction: discord.Interaction):
         opener_id = _opener_id_from_topic(interaction.channel)
         if not logging_utils.is_staff(interaction.user) and interaction.user.id != opener_id:
-            return await interaction.response.send_message("only staff or the ticket opener can close this", ephemeral=True)
+            return await interaction.response.send_message("only staff or whoever opened this can close it", ephemeral=True)
         await interaction.response.send_message("🔒 closing this ticket in a few seconds...")
         await _close_ticket(interaction.channel, interaction.user)
 
@@ -161,34 +161,34 @@ class Tickets(commands.Cog):
     async def on_interaction(self, interaction):
         data = interaction.data or {}
         if data.get("custom_id") == "ticket_panel:claim" and not interaction.response.is_done():
-            await interaction.response.send_message("claiming tickets was removed, just reply in here", ephemeral=True)
+            await interaction.response.send_message("claiming's gone, just reply in here", ephemeral=True)
 
     async def _do_ticket_panel(self, ctx, title, description):
         embed = discord.Embed(title=title, description=description, color=embeds.COLOR_INFO)
         await ctx.channel.send(embed=embed, view=TicketPanelView())
-        await cu.respond(ctx, "panel posted", ephemeral=True)
+        await cu.respond(ctx, "panel's up", ephemeral=True)
 
     @commands.slash_command(name="ticket-panel", description="post the ticket panel in this channel (staff only)")
     @cu.staff_check()
     async def ticket_panel(self, ctx,
-                           title: Option(str, "panel title", required=False) = "Need help?",
+                           title: Option(str, "panel title", required=False) = "something wrong?",
                            description: Option(str, "panel body text", required=False) =
-                           "Click below to open a private ticket with staff."):
+                           "lost chips to a bug, got scammed, someone's being a creep? hit the button and talk to staff in private."):
         await self._do_ticket_panel(ctx, title, description)
 
     @commands.command(name="ticket-panel")
     @cu.staff_check()
-    async def ticket_panel_cmd(self, ctx, title: str = "Need help?", *,
-                               description: str = "Click below to open a private ticket with staff."):
+    async def ticket_panel_cmd(self, ctx, title: str = "something wrong?", *,
+                               description: str = "lost chips to a bug, got scammed, someone's being a creep? hit the button and talk to staff in private."):
         await self._do_ticket_panel(ctx, title, description)
 
     async def _do_close_ticket(self, ctx):
         if not ctx.channel.name.startswith("ticket-"):
-            return await cu.respond(ctx, "this isn't a ticket channel", ephemeral=True)
+            return await cu.respond(ctx, "this isn't a ticket", ephemeral=True)
         opener_id = _opener_id_from_topic(ctx.channel)
         if not logging_utils.is_staff(ctx.author) and ctx.author.id != opener_id:
-            return await cu.respond(ctx, "only staff or the ticket opener can close this", ephemeral=True)
-        await cu.respond(ctx, "🔒 closing this ticket in a few seconds...")
+            return await cu.respond(ctx, "only staff or whoever opened this can close it", ephemeral=True)
+        await cu.respond(ctx, "🔒 closing this in a few seconds. hope we helped")
         await _close_ticket(ctx.channel, ctx.author)
 
     @commands.slash_command(name="close-ticket", description="close the current ticket (run inside a ticket channel)")
@@ -201,9 +201,9 @@ class Tickets(commands.Cog):
 
     async def _do_add_to_ticket(self, ctx, member):
         if not ctx.channel.name.startswith("ticket-"):
-            return await cu.respond(ctx, "this isn't a ticket channel", ephemeral=True)
+            return await cu.respond(ctx, "this isn't a ticket", ephemeral=True)
         await ctx.channel.set_permissions(member, view_channel=True, send_messages=True, read_message_history=True)
-        await cu.respond(ctx, f"added {member.mention} to this ticket")
+        await cu.respond(ctx, f"pulled {member.mention} into this ticket")
 
     @commands.slash_command(name="add-to-ticket", description="add someone to the current ticket (staff only)")
     @cu.staff_check()

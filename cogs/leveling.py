@@ -32,7 +32,7 @@ LEVELS_FILE = Path(__file__).parent.parent / "levels.json"
 XP_MIN, XP_MAX = 15, 25
 XP_COOLDOWN = 60  # seconds between XP-earning messages, per user
 
-DEFAULT_LEVEL_MESSAGE = "🎉 {user} just reached **level {level}**!"
+DEFAULT_LEVEL_MESSAGE = "📈 {user} hit **level {level}**. all that yapping finally paid off"
 
 _NAME_ALIASES = ["level", "levels", "levelup", "level-up", "rank", "ranks"]
 
@@ -168,7 +168,7 @@ class Leveling(commands.Cog):
         gid = str(ctx.guild.id)
         entry = levels.get(gid, {}).get(str(who.id))
         if not entry:
-            return await cu.respond(ctx, f"{who.display_name} hasn't earned any XP here yet", ephemeral=True)
+            return await cu.respond(ctx, f"{who.display_name} hasn't said a single word here yet. lurker", ephemeral=True)
         needed = xp_needed_for(entry["level"])
         guild_levels = levels.get(gid, {})
         rank = sorted(guild_levels.values(), key=lambda e: -e.get("total_xp", 0))
@@ -178,16 +178,16 @@ class Leveling(commands.Cog):
             position = None
         desc = (
             f"level **{entry['level']}**\n"
-            f"xp: {entry['xp']}/{needed} to next level\n"
+            f"xp: {entry['xp']}/{needed} till the next one\n"
             f"total xp: {entry.get('total_xp', 0):,}"
         )
         if position:
             desc += f"\nrank: #{position} of {len(rank)}"
-        embed = discord.Embed(title=f"{who.display_name}'s rank", description=desc, color=discord.Color.blurple())
+        embed = discord.Embed(title=f"{who.display_name}'s yap level", description=desc, color=discord.Color.blurple())
         embed.set_thumbnail(url=who.display_avatar.url)
         await cu.respond(ctx, embed=embed)
 
-    @commands.slash_command(name="rank", description="see your (or someone's) level and xp")
+    @commands.slash_command(name="rank", description="how much you (or someone) talk in here")
     async def rank(self, ctx, user: Option(discord.Member, "who", required=False) = None):
         await self._do_rank(ctx, user or ctx.author)
 
@@ -200,7 +200,7 @@ class Leveling(commands.Cog):
         levels = load_levels()
         guild_levels = levels.get(str(ctx.guild.id), {})
         if not guild_levels:
-            return await cu.respond(ctx, "nobody's earned any xp here yet")
+            return await cu.respond(ctx, "nobody's said anything yet. dead server")
         ranked = sorted(guild_levels.items(), key=lambda kv: -kv[1].get("total_xp", 0))[:10]
         medals = ["🥇", "🥈", "🥉"]
         lines = []
@@ -209,10 +209,10 @@ class Leveling(commands.Cog):
             nm = m.display_name if m else e.get("name", "user " + uid)
             tag = medals[n] if n < 3 else f"{n + 1}."
             lines.append(f"{tag} {nm} - level {e['level']} ({e.get('total_xp', 0):,} xp)")
-        await cu.respond(ctx, embed=discord.Embed(title="level leaderboard", description="\n".join(lines),
+        await cu.respond(ctx, embed=discord.Embed(title="🗣️ biggest yappers", description="\n".join(lines),
                                                    color=discord.Color.blurple()))
 
-    @commands.slash_command(name="levels", description="see who's leveled up the most in this server")
+    @commands.slash_command(name="levels", description="who talks the most in this server")
     async def levels_cmd(self, ctx):
         await self._do_levels(ctx)
 
@@ -224,7 +224,7 @@ class Leveling(commands.Cog):
     async def _do_test(self, ctx):
         guild = ctx.guild
         if guild is None:
-            return await cu.respond(ctx, "server only", ephemeral=True)
+            return await cu.respond(ctx, "that's a server thing, not a DM thing", ephemeral=True)
         all_cfg = cfgschema.load_cfg()
         g_cfg = cfgschema.ensure_guild(all_cfg, guild.id, guild.name)
 

@@ -28,13 +28,13 @@ def bot_status_embed(guild, opener, ping_ms, ping_note, uptime_str, version_str)
     of reading like a single cramped line - no servers/members/bot-tag,
     still just a quick glance rather than a stats dump."""
     embed = _base_embed(f"{guild.name} status", COLOR_INFO)
-    embed.description = f"{opener}\n\n✅ **Online**"
-    embed.add_field(name="🏓 latency", value=f"{ping_ms}ms - {ping_note}", inline=False)
-    embed.add_field(name="⏱️ uptime", value=uptime_str, inline=False)
+    embed.description = f"{opener}\n\n✅ **open for business**"
+    embed.add_field(name="🏓 ping", value=f"{ping_ms}ms, {ping_note}", inline=False)
+    embed.add_field(name="⏱️ awake for", value=uptime_str, inline=False)
     embed.add_field(name="🏷️ version", value=version_str, inline=False)
     if guild.icon:
         embed.set_thumbnail(url=guild.icon.url)
-    embed.set_footer(text="checks in periodically - run /status anytime for a fresh read")
+    embed.set_footer(text="updates every minute or so. /status if you're impatient")
     return embed
 
 
@@ -46,11 +46,11 @@ def bot_status_stopped_embed(guild, reason):
     Same tall single-column shape as bot_status_embed for a consistent
     look between the two states."""
     embed = _base_embed(f"{guild.name} status", COLOR_SEVERE)
-    embed.description = "🔴 **Stopped**"
+    embed.description = "🔴 **closed**. the tables are dark"
     embed.add_field(name="reason", value=reason or "no reason provided", inline=False)
     if guild.icon:
         embed.set_thumbnail(url=guild.icon.url)
-    embed.set_footer(text="will post a fresh status once it's back up")
+    embed.set_footer(text="this'll flip back once the lights come on")
     return embed
 
 

@@ -38,7 +38,7 @@ import cog_utils as cu
 import perms
 import store
 
-NO_REASON = "no reason provided"
+NO_REASON = "staff didn't say"
 
 WARNINGS_FILE = Path(__file__).parent.parent / "warnings.json"
 MAX_TIMEOUT_SECONDS = 28 * 86400  # Discord's own timeout cap
@@ -84,7 +84,7 @@ class Moderation(commands.Cog):
     async def dm_notice(self, member, guild_name, action, reason):
         try:
             embed = discord.Embed(
-                title=f"you were {action} in {guild_name}",
+                title=f"heads up: you got {action} in {guild_name}",
                 description=f"**reason:** {reason or NO_REASON}",
                 color=embeds.COLOR_SEVERE,
             )
@@ -99,7 +99,7 @@ class Moderation(commands.Cog):
         blocked - caller just needs to `return` in that case."""
         if _hierarchy_ok(ctx, member):
             return True
-        await cu.respond(ctx, f"can't {action} someone ranked the same or above you", ephemeral=True)
+        await cu.respond(ctx, f"you can't {action} someone your rank or higher. take it up the chain", ephemeral=True)
         return False
 
     # ---------------------------------------------------------------- kick --
@@ -110,7 +110,7 @@ class Moderation(commands.Cog):
         await self.dm_notice(member, ctx.guild.name, "kicked", reason)
         await ctx.guild.kick(member, reason=f"{ctx.author} ({ctx.author.id}): {reason}")
         await self.log(ctx.guild, "member kicked", member, reason, color=embeds.COLOR_SEVERE, moderator=ctx.author)
-        await cu.respond(ctx, f"👢 kicked **{member}**" + f" — {reason}")
+        await cu.respond(ctx, f"👢 **{member}** got the boot. {reason}")
 
     @commands.slash_command(name="kick", description="kick a member from the server")
     @staff_check()
@@ -143,14 +143,14 @@ class Moderation(commands.Cog):
             try:
                 user_id = int(user.strip("<@!>"))
             except ValueError:
-                return await cu.respond(ctx, "couldn't find that member and it's not a valid user ID either", ephemeral=True)
+                return await cu.respond(ctx, "can't find that person, and that's not a user ID either", ephemeral=True)
             await ctx.guild.ban(discord.Object(id=user_id),
                                 reason=f"{ctx.author} ({ctx.author.id}): {reason}",
                                 delete_message_days=delete_days)
             target_display = await self.bot.fetch_user(user_id)
 
         await self.log(ctx.guild, "member banned", target_display, reason, color=embeds.COLOR_SEVERE, moderator=ctx.author)
-        await cu.respond(ctx, f"🔨 banned **{target_display}**" + f" — {reason}")
+        await cu.respond(ctx, f"🔨 **{target_display}** is gone. banned. {reason}")
 
     @commands.slash_command(name="ban", description="ban a member (or a raw user ID) from the server")
     @staff_check()
@@ -168,14 +168,14 @@ class Moderation(commands.Cog):
         try:
             uid = int(str(user_id).strip("<@!>"))
         except ValueError:
-            return await cu.respond(ctx, "that doesn't look like a valid user ID", ephemeral=True)
+            return await cu.respond(ctx, "that's not a user ID. it's a long number, copy it from their profile", ephemeral=True)
         try:
             user = await self.bot.fetch_user(uid)
             await ctx.guild.unban(user, reason=f"unbanned by {ctx.author} ({ctx.author.id})")
         except discord.NotFound:
-            return await cu.respond(ctx, "that user isn't banned here", ephemeral=True)
+            return await cu.respond(ctx, "they're not banned here", ephemeral=True)
         await self.log(ctx.guild, "member unbanned", user, None, color=embeds.COLOR_INFO, moderator=ctx.author)
-        await cu.respond(ctx, f"✅ unbanned **{user}**")
+        await cu.respond(ctx, f"✅ **{user}** is unbanned. second chances and all that")
 
     @commands.slash_command(name="unban", description="lift a ban by user ID")
     @staff_check()
@@ -194,13 +194,13 @@ class Moderation(commands.Cog):
             return
         cap = perms.mute_cap(ctx.author)
         if seconds > cap:
-            return await cu.respond(ctx, f"your rank can mute for {cu.format_duration(cap)} max", ephemeral=True)
+            return await cu.respond(ctx, f"your rank tops out at {cu.format_duration(cap)} mutes", ephemeral=True)
         until = discord.utils.utcnow() + timedelta(seconds=seconds)
         await member.timeout(until, reason=f"{ctx.author} ({ctx.author.id}): {reason}")
         human = cu.format_duration(seconds)
         await self.log(ctx.guild, "member muted", member, reason, color=embeds.COLOR_WARN,
                         extra={"duration": human}, moderator=ctx.author)
-        await cu.respond(ctx, f"🔇 muted **{member}** for {human}" + f" — {reason}")
+        await cu.respond(ctx, f"🔇 **{member}** is muted for {human}. {reason}")
 
     @commands.slash_command(name="mute", description="timeout a member so they can't send messages/talk for a while")
     @staff_check()
@@ -212,7 +212,7 @@ class Moderation(commands.Cog):
         except ValueError as e:
             return await cu.respond(ctx, str(e), ephemeral=True)
         if seconds > MAX_TIMEOUT_SECONDS:
-            return await cu.respond(ctx, "that's longer than Discord's 28-day timeout limit", ephemeral=True)
+            return await cu.respond(ctx, "Discord caps timeouts at 28 days. if it's that bad, just ban them", ephemeral=True)
         await self._do_mute(ctx, member, seconds, reason)
 
     @commands.command(name="mute")
@@ -223,7 +223,7 @@ class Moderation(commands.Cog):
         except ValueError as e:
             return await cu.respond(ctx, str(e), ephemeral=True)
         if seconds > MAX_TIMEOUT_SECONDS:
-            return await cu.respond(ctx, "that's longer than Discord's 28-day timeout limit", ephemeral=True)
+            return await cu.respond(ctx, "Discord caps timeouts at 28 days. if it's that bad, just ban them", ephemeral=True)
         await self._do_mute(ctx, member, seconds, reason)
 
     async def _do_unmute(self, ctx, member):
@@ -231,7 +231,7 @@ class Moderation(commands.Cog):
             return
         await member.timeout(None, reason=f"unmuted by {ctx.author} ({ctx.author.id})")
         await self.log(ctx.guild, "member unmuted", member, None, color=embeds.COLOR_INFO, moderator=ctx.author)
-        await cu.respond(ctx, f"🔊 unmuted **{member}**")
+        await cu.respond(ctx, f"🔊 **{member}** can talk again")
 
     @commands.slash_command(name="unmute", description="remove an active timeout from a member")
     @staff_check()
@@ -257,7 +257,7 @@ class Moderation(commands.Cog):
         await self.dm_notice(member, ctx.guild.name, "warned", reason)
         await self.log(ctx.guild, "member warned", member, reason, color=embeds.COLOR_WARN,
                         extra={"total warnings": str(count)}, moderator=ctx.author)
-        await cu.respond(ctx, f"⚠️ warned **{member}** (warning #{count}) — {reason}")
+        await cu.respond(ctx, f"⚠️ **{member}** got warned. that's strike #{count}. {reason}")
 
     @commands.slash_command(name="warn", description="log a warning against a member")
     @staff_check()
@@ -273,8 +273,8 @@ class Moderation(commands.Cog):
         data = load_warnings()
         entries = data.get(str(ctx.guild.id), {}).get(str(member.id), [])
         if not entries:
-            return await cu.respond(ctx, f"**{member}** has no warnings on file", ephemeral=True)
-        embed = discord.Embed(title=f"warnings — {member}", color=embeds.COLOR_WARN)
+            return await cu.respond(ctx, f"**{member}** has a clean record. for now", ephemeral=True)
+        embed = discord.Embed(title=f"{member}'s rap sheet", color=embeds.COLOR_WARN)
         for i, w in enumerate(entries[-15:], 1):
             when = discord.utils.format_dt(datetime.fromtimestamp(w["at"], tz=timezone.utc), "R")
             embed.add_field(name=f"#{i} — {when}", value=f"{w['reason']} (by <@{w['by']}>)", inline=False)
@@ -299,7 +299,7 @@ class Moderation(commands.Cog):
         data.setdefault(gid, {})[uid] = []
         save_warnings(data)
         await self.log(ctx.guild, "warnings cleared", member, None, color=embeds.COLOR_INFO, moderator=ctx.author)
-        await cu.respond(ctx, f"🧹 cleared warnings for **{member}**" if had_any else f"**{member}** had no warnings")
+        await cu.respond(ctx, f"🧹 **{member}**'s record is wiped clean" if had_any else f"**{member}** was already clean")
 
     @commands.slash_command(name="clearwarns", description="wipe a member's warning history")
     @staff_check()
@@ -316,7 +316,7 @@ class Moderation(commands.Cog):
         if member is not None and not await self._require_hierarchy(ctx, member, "purge messages from"):
             return
         if amount > perms.purge_cap(ctx.author):
-            return await cu.respond(ctx, f"your rank can purge {perms.purge_cap(ctx.author)} messages at a time", ephemeral=True)
+            return await cu.respond(ctx, f"your rank can only purge {perms.purge_cap(ctx.author)} at a time", ephemeral=True)
         await cu.maybe_defer(ctx, ephemeral=True)
         # pycord's own purge() calls check(message) unconditionally - it
         # doesn't special-case check=None like you'd expect, so passing
@@ -333,14 +333,13 @@ class Moderation(commands.Cog):
             # directly instead of letting it fall through to the generic
             # "something broke, check console" handler saves a console trip
             # for the one purge failure mode that isn't actually a bug.
-            await cu.followup(ctx, "❌ I don't have Manage Messages permission in this channel - "
+            await cu.followup(ctx, "❌ I can't delete anything here, I'm missing Manage Messages. "
                                     "check my role's permissions here (server settings or this "
                                     "channel's own permission overwrites can both block it).", ephemeral=True)
             return
         except discord.HTTPException as e:
-            await cu.followup(ctx, f"❌ discord rejected the purge ({e}) - if some of these messages "
-                                    f"are older than 14 days, discord's bulk-delete can't touch them; "
-                                    f"try a smaller amount or delete them individually.", ephemeral=True)
+            await cu.followup(ctx, f"❌ discord said no ({e}). messages older than 14 days can't be bulk-deleted, "
+                                    f"so try a smaller amount or delete them by hand.", ephemeral=True)
             return
         detail = f"{len(deleted)} message(s) in #{ctx.channel.name}" + (f" from {member}" if member else "")
         await self.log(ctx.guild, "messages purged", ctx.author, detail, color=embeds.COLOR_INFO, moderator=ctx.author)
@@ -356,7 +355,7 @@ class Moderation(commands.Cog):
     @staff_check()
     async def purge_cmd(self, ctx, amount: int, member: discord.Member = None):
         if amount < 1 or amount > 100:
-            return await cu.respond(ctx, "amount must be between 1 and 100", ephemeral=True)
+            return await cu.respond(ctx, "1 to 100 messages. pick a number in there", ephemeral=True)
         # the invoking !purge message itself counts as one to clean up too
         await self._do_purge(ctx, amount + 1, member)
 
@@ -366,8 +365,8 @@ class Moderation(commands.Cog):
         await ctx.channel.edit(slowmode_delay=seconds)
         await self.log(ctx.guild, "slowmode changed", ctx.author, f"#{ctx.channel.name} -> {human if seconds else '0s'}",
                         color=embeds.COLOR_INFO, moderator=ctx.author)
-        await cu.respond(ctx, f"🐌 slowmode set to {human} in {ctx.channel.mention}" if seconds
-                          else f"slowmode disabled in {ctx.channel.mention}")
+        await cu.respond(ctx, f"🐌 {ctx.channel.mention} is on {human} slowmode. everyone breathe" if seconds
+                          else f"slowmode's off in {ctx.channel.mention}. go nuts")
 
     def _parse_slowmode_duration(self, raw):
         """0/off/none/disable all mean "turn it off" - parse_duration()
@@ -408,7 +407,7 @@ class Moderation(commands.Cog):
                                            reason=f"locked by {ctx.author}")
         await self.log(ctx.guild, "channel locked", ctx.author, reason, color=embeds.COLOR_WARN,
                         extra={"channel": ctx.channel.mention}, moderator=ctx.author)
-        await cu.respond(ctx, f"🔒 locked {ctx.channel.mention}" + f" — {reason}")
+        await cu.respond(ctx, f"🔒 {ctx.channel.mention} is locked. {reason}")
 
     @commands.slash_command(name="lock", description="stop @everyone sending messages in this channel")
     @staff_check()
@@ -427,7 +426,7 @@ class Moderation(commands.Cog):
                                            reason=f"unlocked by {ctx.author}")
         await self.log(ctx.guild, "channel unlocked", ctx.author, None, color=embeds.COLOR_INFO,
                         extra={"channel": ctx.channel.mention}, moderator=ctx.author)
-        await cu.respond(ctx, f"🔓 unlocked {ctx.channel.mention}")
+        await cu.respond(ctx, f"🔓 {ctx.channel.mention} is open again. behave")
 
     @commands.slash_command(name="unlock", description="let @everyone send messages in this channel again")
     @staff_check()

@@ -48,7 +48,7 @@ class Kit:
         return self.c.acct(econ, space, member)["bal"]
     async def take_bet(self, ctx, space, member, amount):
         if self.c.is_banned(member, space):
-            await self.reply(ctx, content="you're banned from gambling here", ephemeral=True)
+            await self.reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
             return False
         ok = {"v": False}
         def fn(a):
@@ -57,7 +57,7 @@ class Kit:
                 ok["v"] = True
         await self.with_account(space, member, fn)
         if not ok["v"]:
-            await self.reply(ctx, content="bad bet amount - you don't have that many chips in your wallet", ephemeral=True)
+            await self.reply(ctx, content="you don't have that kind of money in your wallet. check `balance`, then lower your expectations", ephemeral=True)
         return ok["v"]
 
     async def payout(self, space, member, amount, gross, game=None):
@@ -83,14 +83,14 @@ class Kit:
         space = self.c.get_space(ctx)
         member = ctx.author
         if self.c.is_banned(member, space):
-            await self.reply(ctx, content="you're banned from gambling here", ephemeral=True)
+            await self.reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
             return
         f = self.c.econ_file_for(space)
         async with store.locked(f):
             econ = self.c.loadEcon(f)
             a = self.c.acct(econ, space, member)
             if amount <= 0 or amount > a['bal']:
-                await self.reply(ctx, content='bad bet amount', ephemeral=True)
+                await self.reply(ctx, content="that's not a real bet. a number, `15k`, `1.5m` or `all`", ephemeral=True)
                 return
             gross, text = resolve()
             if self.c.pop_rig(space, member) == "win":
@@ -118,13 +118,13 @@ GAME_TITLES = {}
 
 def result_embed(game, text, amount, net, bal, chips_fn):
     if net > 0:
-        color, head = 0x3BD671, f"won {chips_fn(net)}"
+        color, head = 0x3BD671, f"+{chips_fn(net)}" + random.choice(["", "", " 🤑", ". don't get cocky"])
     elif net == 0:
-        color, head = 0xF5C542, 'push - bet returned'
+        color, head = 0xF5C542, "push. you get your money back, congrats on nothing"
     else:
-        color, head = 0xED4245, f"lost {chips_fn(-net)}"
+        color, head = 0xED4245, f"-{chips_fn(-net)}" + random.choice(["", "", " 💸", ". the house thanks you"])
     e = discord.Embed(title=GAME_TITLES.get(game, game), description=text, color=color)
-    e.add_field(name="result", value=head, inline=True)
+    e.add_field(name="damage", value=head, inline=True)
     e.add_field(name='wallet', value=chips_fn(bal), inline=True)
     return e
 

@@ -135,51 +135,106 @@ async def grant_rebirth_roles(guild, member, rebirths, g_cfg):
 
 
 SHOP = {
-    "shield": {"price": 300, "desc": "blocks /rob against you for 24h per use"},
-    "charm": {"price": 200, "desc": "doubles your next /daily per use"},
-    "insurance": {"price": 400, "desc": "blocks the next successful /rob against you, one use"},
-    "vault": {"price": 0, "desc": "craft from 3 shields - 48h rob block + half loan interest (can't be bought directly)"},
-    "lockpick": {"price": 250, "desc": "guarantees your next /rob succeeds (a shield on the target still blocks it)"},
-    "energy_drink": {"price": 150, "desc": "instantly resets your /work and /crime cooldowns"},
-    "stopwatch": {"price": 200, "desc": "instantly resets your /rob cooldown"},
-    "fake_id": {"price": 300, "desc": "if your next /crime gets caught, you dodge the fine, one use"},
-    "getaway_bike": {"price": 350, "desc": "if your next /rob attempt gets caught, you dodge the fine, one use"},
-    "four_leaf_clover": {"price": 550, "desc": "your next /work or /crime payout is boosted 50%, one use"},
-    "piggy_bank": {"price": 450, "desc": "doubles bank interest on your next /daily claim, one use"},
-    "platinum_shield": {"price": 900, "desc": "blocks /rob against you for 72h per use (unlocks at 1 rebirth)"},
-    "midas_touch": {"price": 3000, "desc": "doubles your next /work, /crime, or /collect payout, one use (unlocks at 2 rebirths)"},
-    "steel_vault": {"price": 1200, "desc": "blocks /rob against you for 7 days per use"},
-    "lucky_dice": {"price": 400, "desc": "guarantees your next /crime succeeds, one use"},
-    "overtime_pass": {"price": 550, "desc": "your next /collect ignores the 24h accrual cap, one use"},
-    "night_vision": {"price": 350, "desc": "reveals the target's balance in the result of your next /rob, one use"},
-    "debt_relief": {"price": 700, "desc": "cuts your current loan's owed amount by 25%, one use"},
+    "shield": {"price": 300, "label": "Rottweiler", "emoji": "🐕",
+               "desc": "nobody can /rob you for 24h. he bites"},
+    "charm": {"price": 200, "label": "Grandma's Rosary", "emoji": "📿",
+              "desc": "doubles your next /daily. she's praying for you, god knows why"},
+    "insurance": {"price": 400, "label": "Bootleg Insurance", "emoji": "📄",
+                  "desc": "the next person who robs you gets nothing. the fine print is in crayon"},
+    "vault": {"price": 0, "label": "Panic Room", "emoji": "🚪",
+              "desc": "made from 3 rottweilers and some drywall. 48h rob-proof and half the vig on your loan. can't be bought"},
+    "lockpick": {"price": 250, "label": "Bobby Pin", "emoji": "📌",
+                 "desc": "your next /rob is a sure thing. a rottweiler still eats you though"},
+    "energy_drink": {"price": 150, "label": "Gas Station Energy Drink", "emoji": "🥫",
+                     "desc": "resets /work and /crime cooldowns. your heart will file a complaint"},
+    "stopwatch": {"price": 200, "label": "Burner Phone", "emoji": "📱",
+                  "desc": "new number, new you. resets your /rob cooldown"},
+    "fake_id": {"price": 300, "label": "Sketchy Fake ID", "emoji": "🪪",
+                "desc": "says you're 34 and from Delaware. skip the fine next time /crime goes bad"},
+    "getaway_bike": {"price": 350, "label": "Stolen BMX", "emoji": "🚲",
+                     "desc": "pedal off and skip the fine next time a /rob goes bad"},
+    "four_leaf_clover": {"price": 550, "label": "Lucky Clover", "emoji": "🍀",
+                         "desc": "+50% on your next /work or /crime. probably just a regular clover with three friends"},
+    "piggy_bank": {"price": 450, "label": "Coffee Can Savings", "emoji": "🥫",
+                   "desc": "doubles the bank interest on your next /daily. boomer finance, but it works"},
+    "platinum_shield": {"price": 900, "label": "Pit Bull With Issues", "emoji": "🐶",
+                        "desc": "72h of nobody robbing you. needs 1 rebirth"},
+    "midas_touch": {"price": 3000, "label": "Rigged Horseshoe", "emoji": "🧲",
+                    "desc": "doubles your next /work, /crime or /collect. needs 2 rebirths"},
+    "steel_vault": {"price": 1200, "label": "Doomsday Bunker", "emoji": "🛖",
+                    "desc": "7 days rob-proof. comes with canned beans"},
+    "lucky_dice": {"price": 400, "label": "Loaded Dice", "emoji": "🎲",
+                   "desc": "your next /crime can't fail. don't ask how"},
+    "overtime_pass": {"price": 550, "label": "Unpaid Intern", "emoji": "🧑‍💼",
+                      "desc": "your next /collect ignores the 24h cap. he's doing it for the exposure"},
+    "night_vision": {"price": 350, "label": "Creepy Binoculars", "emoji": "🔭",
+                     "desc": "see exactly how much your next /rob target was holding"},
+    "debt_relief": {"price": 700, "label": "Bankruptcy Lawyer", "emoji": "⚖️",
+                    "desc": "knocks 25% off what you owe the loan shark. bills by the hour, somehow worth it"},
 }
+
+
+def item_name(key, table=None):
+    it = (table or SHOP).get(key) or UPGRADES.get(key) or {}
+    return f"{it['emoji']} {it['label']}" if it.get("emoji") else it.get("label", key)
+
+
+ITEM_ALIASES = {"dog": "shield", "rottweiler": "shield", "rosary": "charm", "pin": "lockpick", "bobby_pin": "lockpick",
+                "energy": "energy_drink", "phone": "stopwatch", "burner": "stopwatch", "id": "fake_id", "bmx": "getaway_bike",
+                "bike": "getaway_bike", "clover": "four_leaf_clover", "can": "piggy_bank", "pitbull": "platinum_shield",
+                "pit_bull": "platinum_shield", "horseshoe": "midas_touch", "bunker": "steel_vault", "dice": "lucky_dice",
+                "loaded_dice": "lucky_dice", "intern": "overtime_pass", "binoculars": "night_vision", "lawyer": "debt_relief",
+                "panic_room": "vault"}
+
+
+def find_item(raw, table):
+    k = (raw or "").lower().strip().replace(" ", "_").replace("-", "_").replace("'", "")
+    if k in table:
+        return k
+    if ITEM_ALIASES.get(k) in table:
+        return ITEM_ALIASES[k]
+    for key, it in table.items():
+        if it.get("label", "").lower().replace(" ", "_").replace("-", "_").replace("'", "") == k:
+            return key
+    return None
+
+
+def item_choices(table):
+    return [discord.OptionChoice(name=v.get("label", k), value=k) for k, v in table.items()]
 
 # permanent one-time upgrades - bought separately from the consumable SHOP
 # above since they're never used up or pawned, just owned forever once bought
 UPGRADES = {
-    "briefcase": {"price": 800, "desc": "+25% chips from every /work, forever"},
-    "resume": {"price": 1200, "desc": "cuts your /work cooldown by 15 minutes, forever"},
-    "silver_tongue": {"price": 1500, "desc": "+20% chips from every /crime, forever"},
-    "thick_skin": {"price": 1000, "desc": "cuts every /crime fine in half, forever"},
-    "getaway_car": {"price": 2200, "desc": "cuts your /rob cooldown by 45 minutes, forever"},
-    "loyalty_card": {"price": 1800, "desc": "your /daily bank interest rate is doubled, forever"},
-    "loan_shark_friend": {"price": 2500, "desc": "cuts your /loan interest rate in half, forever (stacks with vault)"},
-    "empire_visionary": {"price": 6000, "desc": "+15% chips from every /collect, forever (unlocks at 1 rebirth)"},
+    "briefcase": {"price": 800, "label": "Pleather Briefcase", "emoji": "💼",
+                  "desc": "+25% on every /work. people take you seriously now, for some reason"},
+    "resume": {"price": 1200, "label": "Lied-On Résumé", "emoji": "📃",
+               "desc": "15 minutes off your /work cooldown. you're \"proficient in Excel\" now"},
+    "silver_tongue": {"price": 1500, "label": "Gift of Gab", "emoji": "👅",
+                      "desc": "+20% on every /crime. you could sell sand in the desert"},
+    "thick_skin": {"price": 1000, "label": "Cousin Who's a Lawyer", "emoji": "🧑‍⚖️",
+                   "desc": "every /crime fine is cut in half. he's not technically licensed in this state"},
+    "getaway_car": {"price": 2200, "label": "Hotwired Civic", "emoji": "🚗",
+                    "desc": "45 minutes off your /rob cooldown. the check engine light has been on since 2014"},
+    "loyalty_card": {"price": 1800, "label": "Banker's Golf Buddy", "emoji": "⛳",
+                     "desc": "double the bank interest on every /daily. you let him win, he lets you win"},
+    "loan_shark_friend": {"price": 2500, "label": "Loan Shark's Godson", "emoji": "🦈",
+                          "desc": "half the vig on every /loan. stacks with the panic room"},
+    "empire_visionary": {"price": 6000, "label": "LinkedIn Thought Leader", "emoji": "🧠",
+                         "desc": "+15% on every /collect. needs 1 rebirth and an unbearable personality"},
 }
 
 # passive-income businesses - buy a tier, income builds up hourly whether
 # you're online or not, claim it anytime with /collect. buying a higher tier
 # fully replaces (and auto-collects) whatever you had before.
 BUSINESS_TIERS = {
-    "stand": {"price": 500, "hourly": 15, "label": "Lemonade Stand"},
-    "shop": {"price": 2500, "hourly": 60, "label": "Chip Shop"},
-    "casino": {"price": 10000, "hourly": 300, "label": "Mini Casino"},
-    "empire": {"price": 40000, "hourly": 1000, "label": "Chip Empire"},
-    "conglomerate": {"price": 150000, "hourly": 3500, "label": "Global Conglomerate"},
-    "syndicate": {"price": 350000, "hourly": 10000, "label": "Chip Syndicate"},
-    "monopoly": {"price": 900000, "hourly": 25000, "label": "Chip Monopoly"},
-    "cartel": {"price": 2200000, "hourly": 58000, "label": "Continental Cartel"},
+    "stand": {"price": 500, "hourly": 15, "label": "Lemonade Stand (Health Code Pending)"},
+    "shop": {"price": 2500, "hourly": 60, "label": "Corner Store With a Back Room"},
+    "casino": {"price": 10000, "hourly": 300, "label": "Basement Poker Night"},
+    "empire": {"price": 40000, "hourly": 1000, "label": "Strip Mall Casino"},
+    "conglomerate": {"price": 150000, "hourly": 3500, "label": "Riverboat Casino"},
+    "syndicate": {"price": 350000, "hourly": 10000, "label": "Offshore Sportsbook"},
+    "monopoly": {"price": 900000, "hourly": 25000, "label": "Vegas Strip Resort"},
+    "cartel": {"price": 2200000, "hourly": 58000, "label": "Casino Barge in International Waters"},
 }
 BUSINESS_ORDER = ["stand", "shop", "casino", "empire", "conglomerate", "syndicate", "monopoly", "cartel"]
 BUSINESS_CAP_HOURS = 24  # income stops piling up after this long uncollected
@@ -207,10 +262,10 @@ def parse_amount_core(raw, balance):
     message that's safe to show directly to whoever typed it."""
     raw = str(raw).strip().lower().replace(",", "").replace("_", "").replace(" ", "")
     if not raw:
-        raise ValueError("give me an amount, like `250`, `15k`, `1.5m`, or `all`")
+        raise ValueError("how much? `250`, `15k`, `1.5m` or `all`")
     if raw in ("all", "max", "everything"):
         if balance <= 0:
-            raise ValueError("you don't have anything to use there")
+            raise ValueError("\"all\" of nothing is still nothing")
         return balance
     mult = AMOUNT_SUFFIXES.get(raw[-1])
     num_part = raw[:-1] if mult else raw
@@ -218,12 +273,12 @@ def parse_amount_core(raw, balance):
     try:
         value = float(num_part)
     except ValueError:
-        raise ValueError(f"`{raw}` isn't a valid amount - try `250`, `15k`, `1.5m`, `1b`, or `all`")
+        raise ValueError(f"`{raw}` isn't a number. try `250`, `15k`, `1.5m`, `1b` or `all`")
     value = int(value * mult)
     if value <= 0:
-        raise ValueError("amount has to be a positive number")
+        raise ValueError("nice try. it has to be more than zero")
     if value > MAX_BET_AMOUNT:
-        raise ValueError(f"that's way more than anyone could realistically have - max is {MAX_BET_AMOUNT:,}")
+        raise ValueError(f"calm down, Bezos. max is {MAX_BET_AMOUNT:,}")
     return value
 
 
@@ -367,13 +422,13 @@ def check_bet_badges(a, guild_name, bet_amount, bal_before, net):
     # called after a game resolves - bal_before is the balance BEFORE the bet
     # was placed, net is win/loss amount (positive = won, negative = lost)
     if bet_amount >= 5000:
-        award(a, "whale", "Whale (5k+ single bet)", guild_name)
+        award(a, "whale", "Whale", guild_name)
     if bal_before <= 50 and a["bal"] >= 2000:
-        award(a, "comeback_kid", "Comeback Kid", guild_name)
+        award(a, "comeback_kid", "Back From the Dead", guild_name)
     if net > 0:
         a["win_streak"] = a.get("win_streak", 0) + 1
         if a["win_streak"] >= 5:
-            award(a, "win_streak", "On Fire (5-win streak)", guild_name)
+            award(a, "win_streak", "Heater", guild_name)
     else:
         a["win_streak"] = 0
 
@@ -436,7 +491,7 @@ async def _game_channel_check(ctx):
     all_cfg = loadCfg()
     g = get_guild_cfg(all_cfg, ctx.guild)
     if cmd_name in (g.get("disabled_games") or []):
-        await cu.respond(ctx, f"`{cmd_name}` is switched off on this server right now", ephemeral=True)
+        await cu.respond(ctx, f"`{cmd_name}` is closed. staff pulled the plug on it", ephemeral=True)
         raise GameChannelLocked()
     channel_id, changed = cu.resolve_game_channel(ctx.guild, g, cmd_name)
     if changed:
@@ -445,7 +500,7 @@ async def _game_channel_check(ctx):
     if channel_id is None or ctx.channel.id == channel_id:
         return True
 
-    await cu.respond(ctx, f"play that in <#{channel_id}> instead", ephemeral=True)
+    await cu.respond(ctx, f"wrong table. that game lives in <#{channel_id}>", ephemeral=True)
     raise GameChannelLocked()
 
 
@@ -478,10 +533,10 @@ async def _channel_rules_check(ctx):
     if home:
         if here == str(home):
             return True
-        msg = f"use that in <#{home}>"
+        msg = f"wrong room, take it to <#{home}>"
     elif here in quiet:
         cc = g.get("commands_channel")
-        msg = f"no commands in here, use <#{cc}>" if cc and ctx.guild.get_channel(int(cc)) else "no commands in here"
+        msg = f"not in here. bot stuff goes in <#{cc}>" if cc and ctx.guild.get_channel(int(cc)) else "not in here, this channel is for talking"
     else:
         return True
     if isinstance(ctx, discord.ApplicationContext):
@@ -630,15 +685,15 @@ def check_loan(u, guild_name):
         u["bal"] -= from_bal
         u["bank"] -= (owed - from_bal)
         u["loan"] = None
-        log_event(guild_name, f"{u['name']}'s overdue loan ({chips(owed)}) was auto-repaid from their balance/bank")
+        log_event(guild_name, f"the shark collected {chips(owed)} from {u['name']}'s wallet and bank, loan's paid")
     else:
         u["bal"] = 0
         u["bank"] = 0
         loan["owed"] = owed - avail
         loan["defaulted"] = True
         loan["last_grow"] = time.time()
-        award(u, "survived_default", "Survived a Default", guild_name)
-        log_event(guild_name, f"{u['name']} defaulted on a loan, {chips(loan['owed'])} still owed and will keep growing til it's paid - can still play games to try to earn it back")
+        award(u, "survived_default", "Kneecaps Intact", guild_name)
+        log_event(guild_name, f"{u['name']} defaulted. got cleaned out and still owes {chips(loan['owed'])}, growing 5% a day")
 
 
 def check_investments(u, guild_name):
@@ -648,7 +703,7 @@ def check_investments(u, guild_name):
     for inv in u.get("investments", []):
         if time.time() >= inv["matures"]:
             u["bal"] += inv["payout"]
-            log_event(guild_name, f"{u['name']}'s investment matured, +{chips(inv['payout'])}")
+            log_event(guild_name, f"{u['name']}'s investment paid out {chips(inv['payout'])}")
         else:
             still_locked.append(inv)
     u["investments"] = still_locked
@@ -714,6 +769,11 @@ def acct(econ, guild, member):
 
 def chips(n):
     return f"🪙 {n:,} chips"
+
+
+def broke():
+    return random.choice(["you can't bet chips you don't have", "the house doesn't take IOUs", "that bet bounced",
+                          "check your wallet, then check it again", "nice try, the cashier can count"])
 
 
 # ---------------- activity log, mostly for the admin panel ----------------
@@ -851,7 +911,7 @@ async def weekly_tournament_check():
                 a = acct(econ, guild, member)
                 prize = 1000
                 a["bal"] += prize
-                payouts.append(f"🏆 biggest win of the week: {member.display_name} (+{chips(prize)})")
+                payouts.append(f"🏆 biggest hit: {member.display_name} took the house for a ride (+{chips(prize)})")
         activity = wk.get("activity", {})
         if activity:
             top_uid = max(activity, key=activity.get)
@@ -860,7 +920,7 @@ async def weekly_tournament_check():
                 a = acct(econ, guild, member)
                 prize = 500
                 a["bal"] += prize
-                payouts.append(f"🎰 most active gambler: {member.display_name} (+{chips(prize)})")
+                payouts.append(f"🎰 biggest degenerate: {member.display_name}, who should probably go outside (+{chips(prize)})")
         save(econ)
         g["week"] = {"period_start": time.time(), "biggest_win": None, "activity": {}}
         changed = True
@@ -869,7 +929,7 @@ async def weekly_tournament_check():
             channel = guild.get_channel(channel_id)
             if channel:
                 try:
-                    await channel.send("**weekly casino tournament results**\n" + "\n".join(payouts))
+                    await channel.send("**this week at the tables**\n" + "\n".join(payouts) + "\nnew week starts now. the house always wins eventually")
                 except discord.Forbidden:
                     pass
     if changed:
@@ -1082,7 +1142,7 @@ bot.casino = _types.SimpleNamespace(
     parse_slash_amount=parse_slash_amount, parse_amount_core=parse_amount_core,
     pop_rig=pop_rig, loadCfg=loadCfg, saveCfg=saveCfg, get_guild_cfg=get_guild_cfg,
     is_manager=is_manager, spam_check=spam_check, need_guild=need_guild,
-    rebirth_mult=rebirth_mult, GAME_COMMANDS=GAME_COMMANDS,
+    rebirth_mult=rebirth_mult, GAME_COMMANDS=GAME_COMMANDS, BUSINESS_TIERS=BUSINESS_TIERS,
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
@@ -1165,13 +1225,13 @@ def help_page(key, prefix="!", cats=None, in_dm=False):
     _, emoji, label, wanted, _ = next(c for c in HELP_CATS if c[0] == key)
     e = discord.Embed(title=f"{emoji} {label}", color=0xFF6AD5)
     if key == "home":
-        e.description = ("pick a page below 👇\n\n"
-                         + (f"prefix here is `{prefix}` · slash works too\n" if not in_dm else
-                            "you're on the personal app - your wallet here is separate from the main server's, "
-                            "and server stuff (social, levels, staff) only works in the main server\n")
+        e.description = ("hit a button, pick your poison\n\n"
+                         + (f"prefix here is `{prefix}`, slash commands work too\n" if not in_dm else
+                            "you're playing on the personal app. this wallet is separate from the main server's, "
+                            "and the social, levels and staff stuff only works over there\n")
                          + "amounts take `250`, `15k`, `1.5m` or `all`\n\n"
-                         "new? grab `/daily`, `/claim spin` and `/quests` for free chips")
-        e.add_field(name="pages", value="\n".join(f"{c[1]} **{c[2]}**" for c in cats if c[0] != "home"))
+                         "broke already? `/daily`, `/claim spin` and `/quests` are free money")
+        e.add_field(name="the menu", value="\n".join(f"{c[1]} **{c[2]}**" for c in cats if c[0] != "home"))
     else:
         parts = []
         for title, body in help_sections():
@@ -1181,7 +1241,7 @@ def help_page(key, prefix="!", cats=None, in_dm=False):
                 head = f"**{title}**" + (f" {first.strip()}" if first.strip() else "")
                 parts.append(head + ("\n" + rest if rest else ""))
         e.description = "\n\n".join(parts)[:4000]
-    e.set_footer(text="buttons work for 3 min")
+    e.set_footer(text="buttons die in 3 min")
     return e
 
 
@@ -1268,7 +1328,7 @@ def help_lookup(ctx, topic, prefix, cats, in_dm):
     for key, words in HELP_ALIASES.items():
         if q in words or q == key:
             if key not in allowed:
-                return None, None, "that page is for staff only" if key != "server" else "that page only works in the main server"
+                return None, None, "staff only, sorry. no peeking behind the counter" if key != "server" else "that page only works in the main server"
             return help_page(key, prefix, cats, in_dm), key, None
 
     parts = q.split()
@@ -1289,17 +1349,17 @@ def help_lookup(ctx, topic, prefix, cats, in_dm):
             title, body = sec[0]
             cat = cat_of(title)
             if cat and cat[0] not in allowed:
-                return None, None, "that one is for staff only"
+                return None, None, "staff only. nice try though"
             e = discord.Embed(title=f"{cat[1] if cat else '📖'} {title[:1].upper() + title[1:]}", color=0xFF6AD5,
                               description=body.strip()[:4000])
-            e.set_footer(text=f"{prefix}help for every page")
+            e.set_footer(text=f"{prefix}help for the whole menu")
             return e, cat[0] if cat else "home", None
 
     ok = [h for h in hits if h[3] is None or h[3][0] in allowed]
     if hits and not ok:
         if all(h[3] and h[3][0] == "server" for h in hits):
-            return None, None, "that command only works in the main server"
-        return None, None, "that command is for staff only, you can't use it"
+            return None, None, "that one only works in the main server"
+        return None, None, "that's a staff command. you're a customer"
 
     qp = q.split()
     slash = find_slash(qp[1], qp[0]) if len(qp) > 1 else None
@@ -1308,7 +1368,7 @@ def help_lookup(ctx, topic, prefix, cats, in_dm):
         names = sorted({i[0].split()[0] for i in items} | {c.name for c in bot.commands})
         close = __import__("difflib").get_close_matches(q.split()[0], names, n=3, cutoff=0.6)
         tip = f" did you mean {', '.join(f'`{c}`' for c in close)}?" if close else ""
-        return None, None, f"couldn't find `{topic}`.{tip} try `{prefix}help` for every page"
+        return None, None, f"no idea what `{topic}` is.{tip} `{prefix}help` has everything"
 
     name = q if len(qp) > 1 and len(ok) == 1 else qp[0]
     desc = (slash.description if slash else None) or (pc.help or pc.brief if pc else None) or ""
@@ -1331,10 +1391,10 @@ def help_lookup(ctx, topic, prefix, cats, in_dm):
         if line not in where:
             where.append(line)
     if where:
-        e.add_field(name="found in", value="\n".join(where[:4]), inline=False)
+        e.add_field(name="lives in", value="\n".join(where[:4]), inline=False)
     if pc is not None and pc.aliases:
-        e.add_field(name="also works as", value=" · ".join(f"`{prefix}{a}`" for a in pc.aliases[:8]), inline=False)
-    e.set_footer(text="<> needed · [] optional · " + f"{prefix}help for every page")
+        e.add_field(name="lazy version", value=" · ".join(f"`{prefix}{a}`" for a in pc.aliases[:8]), inline=False)
+    e.set_footer(text="<> required · [] optional · " + f"{prefix}help for the whole menu")
     return e, (ok[0][3][0] if ok and ok[0][3] else None), None
 
 
@@ -1346,13 +1406,13 @@ async def send_help(ctx, topic=None):
         e, key, err = help_lookup(ctx, topic, prefix, cats, in_dm)
         if err:
             return await reply(ctx, content=err, ephemeral=True)
-        view = HelpView(ctx.author.id, prefix, cats, in_dm, current=key) if key and e.footer.text == "buttons work for 3 min" else None
+        view = HelpView(ctx.author.id, prefix, cats, in_dm, current=key) if key and e.footer.text == "buttons die in 3 min" else None
         return await reply(ctx, embed=e, view=view)
     await reply(ctx, embed=help_page("home", prefix, cats, in_dm), view=HelpView(ctx.author.id, prefix, cats, in_dm))
 
 
-@bot.slash_command(name="help", description="list of everything this bot can do")
-async def help_slash(ctx, topic: Option(str, "a page or a command, like games or warn", required=False, default=None)):
+@bot.slash_command(name="help", description="everything this place lets you lose money on")
+async def help_slash(ctx, topic: Option(str, "a page or a command, like games or rob", required=False, default=None)):
     await send_help(ctx, topic)
 
 
@@ -1380,14 +1440,14 @@ async def do_balance(ctx, who):
         desc += f"\nbank: {chips(a['bank'])}"
     loan = a.get("loan")
     if loan:
-        tag = "⚠️ DEFAULTED, " if loan.get("defaulted") else ""
-        desc += f"\n{tag}owes: {chips(loan['owed'])}"
+        tag = "⚠️ defaulted, " if loan.get("defaulted") else ""
+        desc += f"\n{tag}owes the shark {chips(loan['owed'])}"
     e = discord.Embed(title=who.display_name, description=desc, color=discord.Color.gold())
     e.set_thumbnail(url=who.display_avatar.url)
     await reply(ctx, embed=e)
 
 
-@bot.slash_command(name="balance", description="check your chips")
+@bot.slash_command(name="balance", description="see how broke you are")
 async def balance(ctx, user: Option(discord.Member, "who", required=False) = None):
     await do_balance(ctx, user or ctx.author)
 
@@ -1404,13 +1464,13 @@ async def do_hide(ctx):
     a["hide_bank"] = not a.get("hide_bank", False)
     save(econ, econ_file_for(space))
     if a["hide_bank"]:
-        msg = "🙈 your bank balance is now hidden - !bal will show it as 0 to anyone who checks, yourself included. staff can still see the real number on the dashboard."
+        msg = "🙈 bank's hidden. anyone who checks, you included, sees 0. staff can still see the real number, so don't get cute"
     else:
-        msg = "👁️ your bank balance is visible again in !bal."
+        msg = "👁️ bank's visible again. flex away"
     await reply(ctx, content=msg, ephemeral=True)
 
 
-@bot.slash_command(name="hide", description="toggle hiding your bank balance from !bal")
+@bot.slash_command(name="hide", description="hide your bank balance from nosy people")
 async def hide_slash(ctx):
     await do_hide(ctx)
 
@@ -1427,7 +1487,7 @@ async def do_daily(ctx):
     left = DAILY_WAIT - (time.time() - a["last_daily"])
     if left > 0:
         h, m = int(left / 3600), int((left % 3600) / 60)
-        await reply(ctx, content=f"already got it today, {h}h {m}m left", ephemeral=True)
+        await reply(ctx, content=f"you already took today's handout. come back in {h}h {m}m", ephemeral=True)
         return
     amt = get_setting("daily_amt", daily_amt)
     now = time.time()
@@ -1438,12 +1498,12 @@ async def do_daily(ctx):
     streak = a["daily_streak"]
     streak_bonus_pct = min(streak - 1, 9) * 5  # +5%/day, caps at +45% on a 10-day streak
     amt = int(amt * (1 + streak_bonus_pct / 100))
-    streak_note = f" (day {streak} streak, +{streak_bonus_pct}%)" if streak_bonus_pct else ""
+    streak_note = f" (day {streak} in a row, +{streak_bonus_pct}%)" if streak_bonus_pct else ""
     extra = ""
     if a.get("charm"):
         amt *= 2
         a["charm"] = False
-        extra = " (charm doubled it)"
+        extra = " (grandma's rosary doubled it)"
     a["bal"] += amt
     a["last_daily"] = now
     interest_note = ""
@@ -1460,16 +1520,16 @@ async def do_daily(ctx):
             a["bank"] += interest
             note_bits = []
             if a["upgrades"].get("loyalty_card"):
-                note_bits.append("loyalty card")
+                note_bits.append("golf buddy")
             if piggy:
-                note_bits.append("piggy bank")
+                note_bits.append("coffee can")
             bonus = f" ({' + '.join(note_bits)} bonus)" if note_bits else ""
-            interest_note = f"\nbank also earned {chips(interest)} interest{bonus}"
+            interest_note = f"\nthe bank coughed up {chips(interest)} in interest{bonus}"
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"+{chips(amt)}{extra}{streak_note}, now at {chips(a['bal'])}{interest_note}")
+    await reply(ctx, content=f"here's your allowance: +{chips(amt)}{extra}{streak_note}. wallet: {chips(a['bal'])}{interest_note}")
 
 
-@bot.slash_command(name="daily", description="claim your daily chips")
+@bot.slash_command(name="daily", description="free chips once a day, no questions asked")
 async def daily(ctx):
     await do_daily(ctx)
 
@@ -1488,37 +1548,40 @@ async def do_work(ctx):
     left = cooldown - (time.time() - a["last_work"])
     if left > 0:
         m = int(left / 60)
-        await reply(ctx, content=f"tired from last shift, {m}m till you can work again", ephemeral=True)
+        await reply(ctx, content=f"your back still hurts from the last shift. {m}m till you can clock in again", ephemeral=True)
         return
     earned = random.randint(50, 150)
     briefcase_note = ""
     if a["upgrades"].get("briefcase"):
         earned = int(earned * 1.25)
-        briefcase_note = " (briefcase bonus)"
+        briefcase_note = " (pleather briefcase)"
     if a.get("clover"):
         earned = int(earned * 1.5)
         a["clover"] = False
-        briefcase_note += " (clover bonus)"
+        briefcase_note += " (lucky clover)"
     if a.get("rebirths"):
         earned = int(earned * rebirth_mult(a))
-        briefcase_note += f" (rebirth x{a['rebirths']} bonus)"
+        briefcase_note += f" (rebirth x{a['rebirths']})"
     if vm["earn"] != 1:
         earned = int(earned * vm["earn"])
         briefcase_note += f" ({', '.join(vm['notes'])})"
     if a.get("midas"):
         earned *= 2
         a["midas"] = False
-        briefcase_note += " (midas touch, doubled!)"
+        briefcase_note += " (rigged horseshoe, doubled)"
     a["bal"] += earned
     a["last_work"] = time.time()
     burnt = vices.grind(a)
     save(econ, econ_file_for(space))
-    jobs = ["waited tables", "walked some dogs", "did food delivery", "mowed a lawn", "fixed someone's pc"]
-    await reply(ctx, content=f"you {random.choice(jobs)} and earned {chips(earned)}{briefcase_note}. bal: {chips(a['bal'])}"
-                + ("\n😮‍💨 you've been grinding nonstop and burnt out. earnings are down 25% for the next hour, go touch grass" if burnt else ""))
+    jobs = ["delivered DoorDash on a dying scooter", "walked a dog that hated you", "waited tables and got tipped in coupons",
+            "mowed a lawn for a guy who watched the whole time", "fixed your aunt's printer. again",
+            "held a sign outside a mattress store", "did a double at the car wash", "assembled IKEA furniture for a stranger",
+            "babysat a kid who bit you", "worked a shift at the gas station and saw things"]
+    await reply(ctx, content=f"you {random.choice(jobs)} and made {chips(earned)}{briefcase_note}. wallet: {chips(a['bal'])}"
+                + ("\n😮‍💨 you've been grinding like a lunatic and burnt out. -25% on earnings for an hour. go outside" if burnt else ""))
 
 
-@bot.slash_command(name="work", description="work a small job for some chips")
+@bot.slash_command(name="work", description="honest work for dishonest money")
 async def work(ctx):
     await do_work(ctx)
 
@@ -1536,16 +1599,16 @@ async def do_crime(ctx):
     left = CRIME_WAIT * vm["cd"] - (time.time() - a["last_crime"])
     if left > 0:
         m = int(left / 60)
-        await reply(ctx, content=f"lay low for {m}m before pulling something else", ephemeral=True)
+        await reply(ctx, content=f"cops are still sniffing around. lay low for {m}m", ephemeral=True)
         return
     a["last_crime"] = time.time()
     crashed = vices.drunk_crash(a)
     if crashed is not None:
         save(econ, econ_file_for(space))
-        log_event(space.name, f"{ctx.author.display_name} crashed the getaway car drunk")
-        await reply(ctx, content=f"🚑 you were way too drunk to be driving the getaway car and wrapped it round a lamppost. "
-                                 f"you're in hospital for {vices.DEATH_SECS // 60}m and the bill took {chips(crashed)}. "
-                                 f"someone can `/revive` you sooner")
+        log_event(space.name, f"{ctx.author.display_name} drove the getaway car drunk and found a lamppost")
+        await reply(ctx, content=f"🚑 you were hammered behind the wheel of the getaway car and found the one lamppost on the street. "
+                                 f"you're out for {vices.DEATH_SECS // 60}m and the ambulance billed you {chips(crashed)}. "
+                                 f"someone can `/revive` you if they actually like you")
         return
     vices.grind(a)
     used_dice = bool(a.get("lucky_dice"))
@@ -1556,38 +1619,45 @@ async def do_crime(ctx):
         note = ""
         if a["upgrades"].get("silver_tongue"):
             earned = int(earned * 1.2)
-            note += " (silver tongue bonus)"
+            note += " (gift of gab)"
         if a.get("clover"):
             earned = int(earned * 1.5)
             a["clover"] = False
-            note += " (clover bonus)"
+            note += " (lucky clover)"
         if a.get("rebirths"):
             earned = int(earned * rebirth_mult(a))
-            note += f" (rebirth x{a['rebirths']} bonus)"
+            note += f" (rebirth x{a['rebirths']})"
         if vm["earn"] != 1:
             earned = int(earned * vm["earn"])
             note += f" ({', '.join(vm['notes'])})"
         if a.get("midas"):
             earned *= 2
             a["midas"] = False
-            note += " (midas touch, doubled!)"
+            note += " (rigged horseshoe, doubled)"
         a["bal"] += earned
-        crimes = ["pickpocketed a tourist", "ran a fake raffle", "hustled some pool", "flipped stolen goods"]
-        await reply(ctx, content=f"you {random.choice(crimes)} and got away with {chips(earned)}{note}. bal: {chips(a['bal'])}")
+        crimes = ["pickpocketed a tourist taking a selfie", "ran a raffle with no prize", "hustled a drunk guy at pool",
+                  "sold \"designer\" bags out of a trunk", "returned a stolen TV to Walmart for store credit",
+                  "ran a fake GoFundMe for your fake cat", "stole copper wire from a building site",
+                  "scalped tickets to a church play", "flipped catalytic converters"]
+        await reply(ctx, content=f"you {random.choice(crimes)} and walked away with {chips(earned)}{note}. wallet: {chips(a['bal'])}")
     else:
         if a.get("fake_id"):
             a["fake_id"] = False
-            await reply(ctx, content=f"almost got caught but your fake ID got you out of it, no fine. bal: {chips(a['bal'])}")
+            await reply(ctx, content=f"cop ran your fake ID and somehow bought it. no fine, Mr. Delaware. wallet: {chips(a['bal'])}")
         else:
             fine = max(0, min(random.randint(100, 300), a["bal"]))
             if a["upgrades"].get("thick_skin"):
                 fine = fine // 2
             a["bal"] -= fine
-            await reply(ctx, content=f"got caught red-handed and paid a {chips(fine)} fine. bal: {chips(a['bal'])}")
+            await reply(ctx, content=random.choice([
+                f"caught red-handed. the judge wasn't amused, {chips(fine)} fine",
+                f"you tripped over your own getaway. {chips(fine)} fine",
+                f"a mall cop tackled you. a MALL COP. {chips(fine)} fine",
+                f"your accomplice snitched in under a minute. {chips(fine)} fine"]) + f". wallet: {chips(a['bal'])}")
     save(econ, econ_file_for(space))
 
 
-@bot.slash_command(name="crime", description="riskier than /work - bigger payout, chance of a fine")
+@bot.slash_command(name="crime", description="better money than /work, worse odds of staying out of trouble")
 async def crime(ctx):
     await do_crime(ctx)
 
@@ -1605,21 +1675,24 @@ async def do_beg(ctx):
     left = BEG_WAIT * vm["cd"] - (time.time() - a["last_beg"])
     if left > 0:
         m = int(left / 60) + 1
-        await reply(ctx, content=f"give it a minute, {m}m left before you can beg again", ephemeral=True)
+        await reply(ctx, content=f"have some dignity for {m}m, then beg again", ephemeral=True)
         return
     a["last_beg"] = time.time()
     if random.random() < max(0.0, 0.1 - rebirth_luck(a)):
         save(econ, econ_file_for(space))
-        await reply(ctx, content="nobody had any change on them. bal: " + chips(a["bal"]))
+        await reply(ctx, content=random.choice(["everyone suddenly got really into their phones", "a guy said \"get a job\" and kept walking",
+                                                "a pigeon was the only one who stopped"]) + ". wallet: " + chips(a["bal"]))
         return
     earned = int(random.randint(5, 40) * vm["beg"])
     a["bal"] += earned
     save(econ, econ_file_for(space))
-    lines = ["a stranger tossed you some spare change", "someone felt bad and chipped in", "you found a few chips on the ground"]
-    await reply(ctx, content=f"{random.choice(lines)}, +{chips(earned)}. bal: {chips(a['bal'])}")
+    lines = ["a stranger tossed you change without making eye contact", "a lady said \"don't spend it on booze\". no promises",
+             "you found some chips in a slot machine tray", "a drunk guy gave you his last few chips and a hug",
+             "a kid gave you his allowance. you took it"]
+    await reply(ctx, content=f"{random.choice(lines)}. +{chips(earned)}, wallet: {chips(a['bal'])}")
 
 
-@bot.slash_command(name="beg", description="quick, tiny, no risk - good for topping up between cooldowns")
+@bot.slash_command(name="beg", description="hold out your hand. zero risk, zero dignity")
 async def beg(ctx):
     await do_beg(ctx)
 
@@ -1631,13 +1704,13 @@ async def beg_cmd(ctx):
 
 async def do_give(ctx, user, amount):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     if user.id == ctx.author.id:
-        await reply(ctx, content="cant pay yourself lol", ephemeral=True)
+        await reply(ctx, content="moving money from one pocket to the other. groundbreaking", ephemeral=True)
         return
     if user.bot:
-        await reply(ctx, content="bots dont need chips", ephemeral=True)
+        await reply(ctx, content="bots don't eat, keep your money", ephemeral=True)
         return
     # the whole read-modify-write has to happen under one lock, or a give
     # that races with literally any other economy command on either party
@@ -1654,13 +1727,13 @@ async def do_give(ctx, user, amount):
             b["bal"] += amount
             save(econ)
     if insufficient:
-        await reply(ctx, content=f"you only have {chips(bal_snapshot)}", ephemeral=True)
+        await reply(ctx, content=f"generous of you, but you've only got {chips(bal_snapshot)}", ephemeral=True)
         return
     log_event(ctx.guild.name, f"{ctx.author.display_name} sent {chips(amount)} to {user.display_name}")
-    await reply(ctx, content=f"{ctx.author.mention} sent {chips(amount)} to {user.mention}")
+    await reply(ctx, content=f"{ctx.author.mention} slipped {user.mention} {chips(amount)}. no questions asked")
 
 
-@bot.slash_command(name="give", description="send chips to someone")
+@bot.slash_command(name="give", description="hand someone chips, for whatever reason")
 async def give(ctx, user: Option(discord.Member, "who to pay"), amount: Option(str, "how much (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -1671,34 +1744,34 @@ async def give(ctx, user: Option(discord.Member, "who to pay"), amount: Option(s
 @bot.command(name="give", aliases=["pay"])
 async def give_cmd(ctx, user: discord.Member, amount: Amount):
     if amount < 1:
-        await reply(ctx, content="amount has to be positive", ephemeral=True)
+        await reply(ctx, content="nice try. more than zero", ephemeral=True)
         return
     await do_give(ctx, user, amount)
 
 
 async def do_rob(ctx, target):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     if target.id == ctx.author.id:
-        await reply(ctx, content="cant rob yourself", ephemeral=True)
+        await reply(ctx, content="you can't rob yourself. that's just called being bad with money", ephemeral=True)
         return
     if target.bot:
-        await reply(ctx, content="nothing to steal from a bot", ephemeral=True)
+        await reply(ctx, content="bots carry nothing. you'd be mugging a toaster", ephemeral=True)
         return
     econ = loadEcon()
     a, t = acct(econ, ctx.guild, ctx.author), acct(econ, ctx.guild, target)
     if t.get("shield_until", 0) > time.time():
-        await reply(ctx, content=f"{target.display_name} bought a shield, can't touch them right now", ephemeral=True)
+        await reply(ctx, content=f"{target.display_name} has a guard dog and it's looking right at you. not today", ephemeral=True)
         return
     rob_wait = ROB_WAIT - (2700 if a["upgrades"].get("getaway_car") else 0)  # getaway_car upgrade: -45m
     left = rob_wait - (time.time() - a["last_rob"])
     if left > 0:
         m = int(left / 60)
-        await reply(ctx, content=f"lay low for {m}m before trying that again", ephemeral=True)
+        await reply(ctx, content=f"your face is on a flyer. lay low for {m}m", ephemeral=True)
         return
     if t["bal"] < 100:
-        await reply(ctx, content=f"{target.display_name} doesnt have enough to bother robbing", ephemeral=True)
+        await reply(ctx, content=f"{target.display_name} is too broke to rob. have a heart. or at least standards", ephemeral=True)
         return
     a["last_rob"] = time.time()
     used_lockpick = bool(a.get("lockpick"))
@@ -1712,7 +1785,7 @@ async def do_rob(ctx, target):
         if t.get("insurance"):
             t["insurance"] = False
             save(econ)
-            await reply(ctx, content=f"{target.display_name} had insurance active - the robbery was blocked, no chips stolen")
+            await reply(ctx, content=f"you robbed {target.display_name} clean, then their bootleg insurance robbed you back. you got nothing")
             return
         stolen = random.randint(int(t["bal"] * 0.1), int(t["bal"] * 0.3))
         t["bal"] -= stolen
@@ -1727,25 +1800,25 @@ async def do_rob(ctx, target):
             a["bal"] += payout
             saveCfg(all_cfg)
             log_event(ctx.guild.name, f"{ctx.author.display_name} claimed a {chips(payout)} bounty on {target.display_name}")
-            bounty_note = f"\n💰 bounty claimed: +{chips(payout)}"
-        lockpick_note = " (lockpick guaranteed it)" if used_lockpick else ""
+            bounty_note = f"\n💰 and there was a price on their head: +{chips(payout)}"
+        lockpick_note = " (bobby pin did the work)" if used_lockpick else ""
         save(econ)
-        await reply(ctx, content=f"you robbed {target.mention} for {chips(stolen)}!{lockpick_note} bal: {chips(a['bal'])}{bounty_note}{night_vision_note}")
+        await reply(ctx, content=f"you went through {target.mention}'s pockets and came out with {chips(stolen)}{lockpick_note}. wallet: {chips(a['bal'])}{bounty_note}{night_vision_note}")
     else:
         if a.get("getaway_bike"):
             a["getaway_bike"] = False
             save(econ)
-            await reply(ctx, content=f"got spotted trying to rob {target.mention} but sped off on your bike before they could fine you")
+            await reply(ctx, content=f"{target.mention} caught you mid-grab, but you were already gone on a stolen BMX. no fine")
             return
         fine = min(random.randint(75, 200), a["bal"])
         if a["upgrades"].get("thick_skin"):
             fine = fine // 2
         a["bal"] -= fine
         save(econ)
-        await reply(ctx, content=f"got caught trying to rob {target.mention} and paid a {chips(fine)} fine{night_vision_note}")
+        await reply(ctx, content=f"{target.mention} caught your hand in their pocket and made a scene. {chips(fine)} fine{night_vision_note}")
 
 
-@bot.slash_command(name="rob", description="try to steal chips off someone, risky")
+@bot.slash_command(name="rob", description="go through someone's pockets. might work, might get fined")
 async def rob(ctx, user: Option(discord.Member, "who to rob")):
     await do_rob(ctx, user)
 
@@ -1757,14 +1830,14 @@ async def rob_cmd(ctx, user: discord.Member):
 
 async def do_leaderboard(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     econ = loadEcon()
     g = ensure_guild(econ, ctx.guild)
     save(econ)
     ranked = sorted(g["users"].items(), key=lambda kv: kv[1]["bal"], reverse=True)[:10]
     if not ranked:
-        await reply(ctx, content="nobody's played yet")
+        await reply(ctx, content="nobody's lost any money yet. give it time")
         return
     medals = ["🥇", "🥈", "🥉"]
     lines = []
@@ -1773,10 +1846,10 @@ async def do_leaderboard(ctx):
         nm = m.display_name if m else a.get("name", "user " + uid)
         tag = medals[n] if n < 3 else f"{n + 1}."
         lines.append(f"{tag} {nm} - {chips(a['bal'])}")
-    await reply(ctx, embed=discord.Embed(title="leaderboard", description="\n".join(lines)))
+    await reply(ctx, embed=discord.Embed(title="💰 fattest wallets", description="\n".join(lines)))
 
 
-@bot.slash_command(name="leaderboard", description="whos rich in this server")
+@bot.slash_command(name="leaderboard", description="who's loaded and who's lying about it")
 async def leaderboard(ctx):
     await do_leaderboard(ctx)
 
@@ -1794,7 +1867,7 @@ async def do_deposit(ctx, amount):
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="cant deposit more than you have on hand", ephemeral=True)
+        await reply(ctx, content="you can't deposit money you don't have. that's called fraud", ephemeral=True)
         return
     a["bal"] -= amount
     a["bank"] += amount
@@ -1802,10 +1875,10 @@ async def do_deposit(ctx, amount):
     if is_real_guild(space):
         await logging_utils.send_log(bot, space, "deposit",
                                       embeds.transaction_embed("deposit", ctx.author, amount, a["bal"], a["bank"]))
-    await reply(ctx, content=f"tucked away {chips(amount)}. wallet {chips(a['bal'])}, bank {chips(a['bank'])}")
+    await reply(ctx, content=f"stashed {chips(amount)} where the robbers can't get it. wallet {chips(a['bal'])}, bank {chips(a['bank'])}")
 
 
-@bot.slash_command(name="deposit", description="move chips into your bank, safe from robbery")
+@bot.slash_command(name="deposit", description="put chips in the bank where nobody can rob them")
 async def deposit(ctx, amount: Option(str, "how much (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -1823,7 +1896,7 @@ async def do_withdraw(ctx, amount):
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bank"]:
-        await reply(ctx, content="you dont have that much in the bank", ephemeral=True)
+        await reply(ctx, content="the bank says you don't have that. the bank is right", ephemeral=True)
         return
     a["bank"] -= amount
     a["bal"] += amount
@@ -1831,10 +1904,10 @@ async def do_withdraw(ctx, amount):
     if is_real_guild(space):
         await logging_utils.send_log(bot, space, "withdraw",
                                       embeds.transaction_embed("withdraw", ctx.author, amount, a["bal"], a["bank"]))
-    await reply(ctx, content=f"pulled out {chips(amount)}. wallet {chips(a['bal'])}, bank {chips(a['bank'])}")
+    await reply(ctx, content=f"pulled out {chips(amount)}. we both know where it's going. wallet {chips(a['bal'])}, bank {chips(a['bank'])}")
 
 
-@bot.slash_command(name="withdraw", description="move chips from your bank back to your wallet")
+@bot.slash_command(name="withdraw", description="take chips out of the bank, probably to gamble")
 async def withdraw(ctx, amount: Option(str, "how much (or 'all')")):
     amount = await parse_slash_amount_bank(ctx, amount)
     if amount is None:
@@ -1874,7 +1947,7 @@ async def do_deletemydata(ctx):
         else:
             del econ[gid]["users"][uid]
         save(econ, econ_file_for(space))
-        removed.append("your casino/economy account (balance, bank, inventory, business, achievements)")
+        removed.append("your casino account (wallet, bank, stash, business, badges)")
 
     if is_real_guild(space):
         lv = store.load(Path(__file__).parent / "levels.json")
@@ -1884,15 +1957,15 @@ async def do_deletemydata(ctx):
 
     if removed:
         where = "this server" if is_real_guild(space) else "your personal ledger"
-        await reply(ctx, content=f"🗑️ deleted {' and '.join(removed)} for {where}. this can't be undone. "
-                                 f"moderation records like warnings are kept so staff can still enforce the rules."
-                                 + (f" your unpaid loan of {chips(owed)} is kept too, so you start back at 0 owing it." if owed else ""),
+        await reply(ctx, content=f"🗑️ gone: {' and '.join(removed)} for {where}. no undo. "
+                                 f"warnings and other mod records stay, so staff can still do their job."
+                                 + (f" the {chips(owed)} you owe stays too. nice try, you start at 0 and still owe it." if owed else ""),
                     ephemeral=True)
     else:
-        await reply(ctx, content="couldn't find any stored data for you here to delete.", ephemeral=True)
+        await reply(ctx, content="there's nothing on you here. clean record", ephemeral=True)
 
 
-@bot.slash_command(name="deletemydata", description="permanently delete your game data and level here (moderation records are kept)")
+@bot.slash_command(name="deletemydata", description="wipe your game data and level for good (mod records stay)")
 async def deletemydata(ctx):
     await do_deletemydata(ctx)
 
@@ -1909,11 +1982,11 @@ async def do_loan(ctx, amount):
     a = acct(econ, space, ctx.author)
     if a.get("loan"):
         owed = a["loan"]["owed"]
-        await reply(ctx, content=f"pay off your existing loan first, you still owe {chips(owed)}", ephemeral=True)
+        await reply(ctx, content=f"the shark wants his {chips(owed)} back before he lends you another cent", ephemeral=True)
         return
     loan_max = get_setting("loan_max", LOAN_MAX)
     if amount <= 0 or amount > loan_max:
-        await reply(ctx, content=f"loans are capped at {chips(loan_max)}", ephemeral=True)
+        await reply(ctx, content=f"the shark tops out at {chips(loan_max)}. he's not stupid", ephemeral=True)
         return
     rate = get_setting("loan_interest", LOAN_INTEREST)
     halved = a.get("vault_interest_until", 0) > time.time()
@@ -1925,14 +1998,14 @@ async def do_loan(ctx, amount):
     owed = int(amount * (1 + rate))
     a["loan"] = {"owed": owed, "due": time.time() + LOAN_TERM, "defaulted": False}
     a["bal"] += amount
-    award(a, "first_loan", "First Loan", space.name)
+    award(a, "first_loan", "In Too Deep", space.name)
     save(econ, econ_file_for(space))
-    log_event(space.name, f"{ctx.author.display_name} took a loan of {chips(amount)}")
-    note = " (vault+upgrade halved your rate)" if (halved and upgrade_halved) else (" (vault halved your rate)" if halved else (" (loan shark friend halved your rate)" if upgrade_halved else ""))
-    await reply(ctx, content=f"borrowed {chips(amount)}, you owe {chips(owed)} ({int(rate*100)}% interest{note}) within 24h or the house takes it automatically. bal {chips(a['bal'])}")
+    log_event(space.name, f"{ctx.author.display_name} borrowed {chips(amount)} from the shark")
+    note = " (panic room + godson, quarter vig)" if (halved and upgrade_halved) else (" (panic room, half vig)" if halved else (" (the shark's godson, half vig)" if upgrade_halved else ""))
+    await reply(ctx, content=f"🦈 the shark slides you {chips(amount)}. you owe {chips(owed)} ({int(rate*100)}% vig{note}) in 24h, or he takes it out of your wallet and bank himself. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="loan", description="borrow chips from the house, 20% interest, 24h to repay")
+@bot.slash_command(name="loan", description="borrow from the loan shark. 20% vig, 24 hours, don't be late")
 async def loan(ctx, amount: Option(int, "how much", min_value=1)):
     await do_loan(ctx, amount)
 
@@ -1947,10 +2020,10 @@ async def do_repay(ctx, amount):
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if not a.get("loan"):
-        await reply(ctx, content="you don't owe anything", ephemeral=True)
+        await reply(ctx, content="you don't owe anybody anything. weird flex but ok", ephemeral=True)
         return
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="cant repay more than you have", ephemeral=True)
+        await reply(ctx, content="you can't pay with money you don't have. the shark checked", ephemeral=True)
         return
     owed = a["loan"]["owed"]
     pay = min(amount, owed)
@@ -1959,16 +2032,16 @@ async def do_repay(ctx, amount):
     cleared = a["loan"]["owed"] <= 0
     if cleared:
         a["loan"] = None
-        award(a, "paid_in_full", "Paid In Full", space.name)
-        log_event(space.name, f"{ctx.author.display_name} paid off their loan in full")
+        award(a, "paid_in_full", "Squared Up", space.name)
+        log_event(space.name, f"{ctx.author.display_name} paid the shark back in full")
     save(econ, econ_file_for(space))
     if cleared:
-        await reply(ctx, content=f"paid off {chips(pay)}, loan cleared. bal {chips(a['bal'])}")
+        await reply(ctx, content=f"paid {chips(pay)} and you're square with the shark. your kneecaps thank you. wallet {chips(a['bal'])}")
     else:
-        await reply(ctx, content=f"paid {chips(pay)}, still owe {chips(a['loan']['owed'])}. bal {chips(a['bal'])}")
+        await reply(ctx, content=f"paid {chips(pay)}. still owe {chips(a['loan']['owed'])}, the shark is counting. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="repay", description="pay back part or all of your loan")
+@bot.slash_command(name="repay", description="pay the shark back before he pays you a visit")
 async def repay(ctx, amount: Option(str, "how much (or 'all')")):
     amount = await parse_slash_amount_loan(ctx, amount)
     if amount is None:
@@ -1983,7 +2056,7 @@ async def repay_cmd(ctx, amount: Amount):
 
 async def do_debtors(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     econ = loadEcon()
     g = ensure_guild(econ, ctx.guild)
@@ -1994,14 +2067,15 @@ async def do_debtors(ctx):
         if loan and loan.get("owed", 0) > 0:
             debtors.append((u["name"], loan["owed"], loan.get("defaulted", False)))
     if not debtors:
-        await reply(ctx, content="nobody owes the house anything right now")
+        await reply(ctx, content="nobody owes the shark a cent. suspicious")
         return
     debtors.sort(key=lambda d: -d[1])
     lines = [f"{'💀 ' if d[2] else ''}{d[0]}: owes {chips(d[1])}" for d in debtors[:15]]
-    await reply(ctx, embed=discord.Embed(title="debtors", description="\n".join(lines), color=discord.Color.gold()))
+    await reply(ctx, embed=discord.Embed(title="🦈 the shark's list", description="\n".join(lines) + "\n\n💀 = defaulted, debt growing daily",
+                                         color=discord.Color.gold()))
 
 
-@bot.slash_command(name="debtors", description="see who owes the house money")
+@bot.slash_command(name="debtors", description="the shark's list of people who owe him")
 async def debtors(ctx):
     await do_debtors(ctx)
 
@@ -2013,24 +2087,24 @@ async def debtors_cmd(ctx):
 
 async def do_forgive(ctx, user):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     econ = loadEcon()
     a = acct(econ, ctx.guild, user)
     if not a.get("loan"):
-        await reply(ctx, content=f"{user.display_name} doesn't owe anything", ephemeral=True)
+        await reply(ctx, content=f"{user.display_name} doesn't owe a thing", ephemeral=True)
         return
     owed = a["loan"]["owed"]
     a["loan"] = None
     save(econ)
     log_event(ctx.guild.name, f"{ctx.author.display_name} forgave {user.display_name}'s debt of {chips(owed)}")
-    await reply(ctx, content=f"wiped {user.mention}'s {chips(owed)} debt clean")
+    await reply(ctx, content=f"the house tore up {user.mention}'s {chips(owed)} marker. don't make it a habit")
 
 
-@bot.slash_command(name="forgive", description="manager - wipe someone's debt clean")
+@bot.slash_command(name="forgive", description="staff: tear up someone's debt")
 async def forgive(ctx, user: Option(discord.Member, "who")):
     await do_forgive(ctx, user)
 
@@ -2054,17 +2128,18 @@ async def do_shop(ctx):
     for name, item in BUYABLE.items():
         req = SHOP_REBIRTH_REQ.get(name, 0)
         if req > rebirths:
-            lines.append(f"**{name}** - 🔒 unlocks at {req} rebirth{'s' if req != 1 else ''} - {item['desc']}")
+            lines.append(f"{item_name(name)} · 🔒 {req} rebirth{'s' if req != 1 else ''}\n╰ {item['desc']}")
         else:
-            lines.append(f"**{name}** - {chips(item['price'])} - {item['desc']}")
-    lines.append(f"**vault** - craft only (3 shields) - {SHOP['vault']['desc']}")
+            lines.append(f"{item_name(name)} · {chips(item['price'])}\n╰ {item['desc']}")
+    lines.append(f"{item_name('vault')} · craft it from 3 rottweilers\n╰ {SHOP['vault']['desc']}")
     await reply(ctx, embed=discord.Embed(
-        title="shop",
-        description="\n".join(lines) + "\n\nbuy with /buy <item>, then /use <item> to activate it. check /inventory anytime."
+        title="🏪 Sal's Pawn & Pharmacy",
+        description="\n".join(lines) + "\n\n`/buy` it, `/use` it, `/inventory` to see what you've got. no refunds, only `/pawn`",
+        color=0x2B2D31
     ))
 
 
-@bot.slash_command(name="shop", description="see what chips can buy")
+@bot.slash_command(name="shop", description="Sal's Pawn & Pharmacy. everything's legal-ish")
 async def shop(ctx):
     await do_shop(ctx)
 
@@ -2076,29 +2151,29 @@ async def shop_cmd(ctx):
 
 async def do_buy(ctx, item):
     space = get_space(ctx)
-    item = item.lower().strip()
-    if item not in BUYABLE:
-        await reply(ctx, content="not selling that, check /shop", ephemeral=True)
+    item = find_item(item, BUYABLE)
+    if not item:
+        await reply(ctx, content="Sal doesn't carry that. check `/shop`", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     req = SHOP_REBIRTH_REQ.get(item, 0)
     if a.get("rebirths", 0) < req:
-        await reply(ctx, content=f"**{item}** unlocks at {req} rebirth{'s' if req != 1 else ''} - you're at {a.get('rebirths', 0)}. check /rebirth", ephemeral=True)
+        await reply(ctx, content=f"Sal keeps the {item_name(item)} under the counter for people with {req} rebirth{'s' if req != 1 else ''}. you've got {a.get('rebirths', 0)}", ephemeral=True)
         return
     price = BUYABLE[item]["price"]
     if a["bal"] < price:
-        await reply(ctx, content=f"need {chips(price)}, you have {chips(a['bal'])}", ephemeral=True)
+        await reply(ctx, content=f"that's {chips(price)} and you've got {chips(a['bal'])}. Sal doesn't do layaway", ephemeral=True)
         return
     a["bal"] -= price
     a["inv"][item] = a["inv"].get(item, 0) + 1
     save(econ, econ_file_for(space))
-    log_event(space.name, f"{ctx.author.display_name} bought {item} for {chips(price)}")
-    await reply(ctx, content=f"bought a **{item}** for {chips(price)} - use it with /use {item}. bal {chips(a['bal'])}")
+    log_event(space.name, f"{ctx.author.display_name} bought a {SHOP[item]['label']} for {chips(price)}")
+    await reply(ctx, content=f"{item_name(item)} is yours for {chips(price)}. `/use {item}` when you need it. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="buy", description="buy something from the shop")
-async def buy(ctx, item: Option(str, "which item", choices=list(BUYABLE.keys()))):
+@bot.slash_command(name="buy", description="buy something off Sal")
+async def buy(ctx, item: Option(str, "which item", choices=item_choices(BUYABLE))):
     await do_buy(ctx, item)
 
 
@@ -2109,84 +2184,84 @@ async def buy_cmd(ctx, item: str):
 
 async def do_use(ctx, item):
     space = get_space(ctx)
-    item = item.lower().strip()
-    if item not in SHOP:
-        await reply(ctx, content="don't have that", ephemeral=True)
+    item = find_item(item, SHOP)
+    if not item:
+        await reply(ctx, content="that's not a thing. check `/inventory`", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if a["inv"].get(item, 0) <= 0:
-        await reply(ctx, content=f"you don't have a spare {item}, buy one first", ephemeral=True)
+        await reply(ctx, content=f"you're out of {SHOP[item]['label']}. Sal's got more", ephemeral=True)
         return
     a["inv"][item] -= 1
     if item == "shield":
         a["shield_until"] = time.time() + 86400
-        msg = "shielded for 24h - nobody can /rob you"
+        msg = "the rottweiler is on watch for 24h. nobody's robbing you"
     elif item == "charm":
         a["charm"] = True
-        msg = "your next /daily claim pays double"
+        msg = "grandma's praying. your next /daily pays double"
     elif item == "insurance":
         a["insurance"] = True
-        msg = "insured - the next successful rob against you will be blocked instead"
+        msg = "you're covered. the next person who robs you walks away with nothing"
     elif item == "vault":
         a["shield_until"] = time.time() + 172800
         a["vault_interest_until"] = time.time() + 172800
-        msg = "shielded 48h AND any loan taken in that window is half interest"
+        msg = "you're in the panic room for 48h. nobody gets in, and any loan you take in there is half vig"
     elif item == "lockpick":
         a["lockpick"] = True
-        msg = "your next /rob is guaranteed to succeed (a shield on the target still blocks it)"
+        msg = "your next /rob can't miss. guard dogs still bite though"
     elif item == "energy_drink":
         a["last_work"] = 0
         a["last_crime"] = 0
-        msg = "cooldowns reset - /work and /crime are ready again"
+        msg = "you can taste colors. /work and /crime are ready again"
     elif item == "stopwatch":
         a["last_rob"] = 0
-        msg = "cooldown reset - /rob is ready again"
+        msg = "new number, clean slate. /rob is ready again"
     elif item == "fake_id":
         a["fake_id"] = True
-        msg = "your next /crime dodges the fine if you get caught"
+        msg = "if your next /crime goes wrong, you're from Delaware now and there's no fine"
     elif item == "getaway_bike":
         a["getaway_bike"] = True
-        msg = "your next /rob dodges the fine if you get caught"
+        msg = "BMX is parked outside. if your next /rob goes wrong, you're gone before the fine"
     elif item == "four_leaf_clover":
         a["clover"] = True
-        msg = "your next /work or /crime payout is boosted 50%"
+        msg = "your next /work or /crime pays 50% more"
     elif item == "piggy_bank":
         a["piggy_bank"] = True
-        msg = "your next /daily bank interest is doubled"
+        msg = "coffee can's out. your next /daily interest is doubled"
     elif item == "platinum_shield":
         a["shield_until"] = time.time() + 259200
-        msg = "shielded for 72h - nobody can /rob you"
+        msg = "the pit bull is loose for 72h. good luck to anyone who tries"
     elif item == "midas_touch":
         a["midas"] = True
-        msg = "your next /work, /crime, or /collect payout is doubled"
+        msg = "your next /work, /crime or /collect pays double"
     elif item == "steel_vault":
         a["shield_until"] = time.time() + 604800
-        msg = "shielded for 7 days - nobody can /rob you"
+        msg = "you're in the bunker for 7 days. nobody's robbing you, and you have beans"
     elif item == "lucky_dice":
         a["lucky_dice"] = True
-        msg = "your next /crime is guaranteed to succeed"
+        msg = "dice are loaded. your next /crime can't fail"
     elif item == "overtime_pass":
         a["overtime_pass"] = True
-        msg = "your next /collect ignores the 24h accrual cap"
+        msg = "the intern's on it. your next /collect ignores the 24h cap"
     elif item == "night_vision":
         a["night_vision"] = True
-        msg = "your next /rob will show you the target's balance in the result"
+        msg = "binoculars up. your next /rob shows what they were carrying"
     elif item == "debt_relief":
         if not a.get("loan"):
             a["inv"][item] += 1  # nothing to relieve, refund it so it isn't wasted
             save(econ, econ_file_for(space))
-            await reply(ctx, content="you don't have an active loan - saved it for later", ephemeral=True)
+            await reply(ctx, content="you don't owe anyone. the lawyer billed you nothing and went home, keep him for later", ephemeral=True)
             return
         cut = int(a["loan"]["owed"] * 0.25)
         a["loan"]["owed"] -= cut
-        msg = f"your loan's owed amount dropped by {chips(cut)}, now {chips(a['loan']['owed'])}"
+        msg = f"the lawyer talked the shark down {chips(cut)}. you owe {chips(a['loan']['owed'])} now"
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"used a **{item}** - {msg}. {a['inv'][item]} left in inventory")
+    await reply(ctx, content=f"{item_name(item)}: {msg}. {a['inv'][item]} left")
 
 
-@bot.slash_command(name="use", description="activate something from your inventory")
-async def use(ctx, item: Option(str, "which item", choices=list(SHOP.keys()))):
+@bot.slash_command(name="use", description="use something from your stash")
+async def use(ctx, item: Option(str, "which item", choices=item_choices(SHOP))):
     await do_use(ctx, item)
 
 
@@ -2197,24 +2272,24 @@ async def use_cmd(ctx, item: str):
 
 async def do_craft(ctx, item):
     space = get_space(ctx)
-    item = item.lower().strip()
+    item = find_item(item, SHOP)
     if item != "vault":
-        await reply(ctx, content="only vault can be crafted right now (3 shields)", ephemeral=True)
+        await reply(ctx, content="the only thing you can build is a panic room (3 rottweilers)", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if a["inv"].get("shield", 0) < 3:
-        await reply(ctx, content=f"need 3 shields, you have {a['inv'].get('shield', 0)}", ephemeral=True)
+        await reply(ctx, content=f"a panic room takes 3 rottweilers. you've got {a['inv'].get('shield', 0)}", ephemeral=True)
         return
     a["inv"]["shield"] -= 3
     a["inv"]["vault"] = a["inv"].get("vault", 0) + 1
     save(econ, econ_file_for(space))
-    log_event(space.name, f"{ctx.author.display_name} crafted a vault")
-    await reply(ctx, content=f"crafted a **vault**! use it with /use vault. inventory: {a['inv']}")
+    log_event(space.name, f"{ctx.author.display_name} built a panic room")
+    await reply(ctx, content=f"you built a {item_name('vault')}. don't ask what happened to the dogs. `/use vault` when you need it")
 
 
-@bot.slash_command(name="craft", description="combine items into something better")
-async def craft(ctx, item: Option(str, "what to craft", choices=["vault"])):
+@bot.slash_command(name="craft", description="turn 3 rottweilers into a panic room")
+async def craft(ctx, item: Option(str, "what to build", choices=[discord.OptionChoice(name="Panic Room", value="vault")])):
     await do_craft(ctx, item)
 
 
@@ -2228,23 +2303,23 @@ async def do_inventory(ctx):
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     save(econ, econ_file_for(space))
-    lines = [f"{k}: {v}" for k, v in a["inv"].items() if v > 0]
-    desc = "\n".join(lines) if lines else "empty - check /shop"
+    lines = [f"{item_name(k)} x{v}" for k, v in a["inv"].items() if v > 0]
+    desc = "\n".join(lines) if lines else "nothing but lint. `/shop` is open"
     if a.get("investments"):
-        desc += "\n\nlocked investments:\n" + "\n".join(
-            f"{chips(i['amount'])} -> matures for {chips(i['payout'])} <t:{int(i['matures'])}:R>" for i in a["investments"]
+        desc += "\n\n📈 money tied up:\n" + "\n".join(
+            f"{chips(i['amount'])} -> {chips(i['payout'])} <t:{int(i['matures'])}:R>" for i in a["investments"]
         )
     biz = a.get("business")
     if biz:
         tier = BUSINESS_TIERS[biz["tier"]]
-        desc += f"\n\nbusiness: {tier['label']} ({chips(tier['hourly'])}/hr, check /business to collect)"
+        desc += f"\n\n🏢 {tier['label']} ({chips(tier['hourly'])}/hr, `/collect` it)"
     owned_upgrades = [name for name in UPGRADES if a.get("upgrades", {}).get(name)]
     if owned_upgrades:
-        desc += "\n\nupgrades: " + ", ".join(owned_upgrades)
-    await reply(ctx, embed=discord.Embed(title=f"{ctx.author.display_name}'s inventory", description=desc))
+        desc += "\n\nfor life: " + ", ".join(item_name(u) for u in owned_upgrades)
+    await reply(ctx, embed=discord.Embed(title=f"🎒 {ctx.author.display_name}'s stash", description=desc))
 
 
-@bot.slash_command(name="inventory", description="see your shop items and locked investments")
+@bot.slash_command(name="inventory", description="what's in your pockets")
 async def inventory(ctx):
     await do_inventory(ctx)
 
@@ -2255,17 +2330,17 @@ async def inventory_cmd(ctx):
 
 
 BADGE_LABELS = {
-    "first_loan": "First Loan",
-    "paid_in_full": "Paid In Full",
-    "jackpot_winner": "Jackpot Winner",
-    "survived_default": "Survived a Default",
-    "high_roller": "High Roller (10k+)",
-    "whale": "Whale (5k+ single bet)",
-    "comeback_kid": "Comeback Kid",
-    "win_streak": "On Fire (5-win streak)",
-    "rebirth": "Reborn",
-    "rebirth_5": "Prestige Master (5 rebirths)",
-    "rebirth_max": f"Maxed Out ({REBIRTH_MAX} rebirths)",
+    "first_loan": "In Too Deep · took a loan from the shark",
+    "paid_in_full": "Squared Up · paid the shark back",
+    "jackpot_winner": "Jackpot · hit the big one",
+    "survived_default": "Kneecaps Intact · defaulted and lived",
+    "high_roller": "High Roller · 10k+ to your name",
+    "whale": "Whale · bet 5k+ on one hand",
+    "comeback_kid": "Back From the Dead · nearly broke to 2k",
+    "win_streak": "Heater · 5 wins in a row",
+    "rebirth": "Born Again · first rebirth",
+    "rebirth_5": "Seen Some Things · 5 rebirths",
+    "rebirth_max": f"Final Form · {REBIRTH_MAX} rebirths",
 }
 
 
@@ -2276,13 +2351,13 @@ async def do_achievements(ctx, who):
     save(econ, econ_file_for(space))
     badges = a.get("badges", [])
     if not badges:
-        desc = "no badges yet"
+        desc = "nothing yet. go lose some money"
     else:
         desc = "\n".join(f"🏅 {BADGE_LABELS.get(b, b)}" for b in badges)
-    await reply(ctx, embed=discord.Embed(title=f"{who.display_name}'s achievements", description=desc))
+    await reply(ctx, embed=discord.Embed(title=f"🏅 {who.display_name}'s trophy case", description=desc))
 
 
-@bot.slash_command(name="achievements", description="see unlocked badges")
+@bot.slash_command(name="achievements", description="badges you earned by making bad decisions")
 async def achievements(ctx, user: Option(discord.Member, "who", required=False) = None):
     await do_achievements(ctx, user or ctx.author)
 
@@ -2300,24 +2375,24 @@ PAWN_REFUND_PCT = 0.5
 
 async def do_pawn(ctx, item):
     space = get_space(ctx)
-    item = item.lower().strip()
-    if item not in SHOP or SHOP[item]["price"] <= 0:
-        await reply(ctx, content="that one's not pawnable (either not a real item or craft-only)", ephemeral=True)
+    item = find_item(item, SHOP)
+    if not item or SHOP[item]["price"] <= 0:
+        await reply(ctx, content="Sal won't take that. either it's not real or it's a panic room", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if a["inv"].get(item, 0) <= 0:
-        await reply(ctx, content=f"you don't have a {item} to pawn", ephemeral=True)
+        await reply(ctx, content=f"you can't pawn a {SHOP[item]['label']} you don't have", ephemeral=True)
         return
     refund = int(SHOP[item]["price"] * PAWN_REFUND_PCT)
     a["inv"][item] -= 1
     a["bal"] += refund
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"pawned a **{item}** for {chips(refund)} ({int(PAWN_REFUND_PCT*100)}% refund). bal {chips(a['bal'])}")
+    await reply(ctx, content=f"Sal looked at your {item_name(item)}, sighed, and gave you {chips(refund)} for it. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="pawn", description="sell a shop item back for half its price")
-async def pawn(ctx, item: Option(str, "which item", choices=list(BUYABLE.keys()))):
+@bot.slash_command(name="pawn", description="sell stuff back to Sal for half what you paid")
+async def pawn(ctx, item: Option(str, "which item", choices=item_choices(BUYABLE))):
     await do_pawn(ctx, item)
 
 
@@ -2338,24 +2413,24 @@ async def do_business(ctx):
         tier = BUSINESS_TIERS[biz["tier"]]
         elapsed_h = min((time.time() - biz["last_collect"]) / 3600, BUSINESS_CAP_HOURS)
         pending = int(tier["hourly"] * elapsed_h)
-        lines.append(f"you own: **{tier['label']}** - {chips(tier['hourly'])}/hr, uncollected: {chips(pending)}")
-        lines.append("collect it with /collect (income caps at 24h uncollected, so don't let it sit forever)")
+        lines.append(f"you run: **{tier['label']}**, {chips(tier['hourly'])}/hr. sitting in the register: {chips(pending)}")
+        lines.append("`/collect` it. after 24h the register's full and the rest walks off")
     else:
-        lines.append("you don't own a business yet")
+        lines.append("you don't own anything. you're an employee")
     lines.append("")
-    lines.append("tiers - `/buybusiness <tier>` (upgrading auto-collects and fully replaces your current one):")
+    lines.append("`/buybusiness <tier>` to buy in. upgrading cashes out the old place and sells it:")
     rebirths = a.get("rebirths", 0)
     for tier_key in BUSINESS_ORDER:
         t = BUSINESS_TIERS[tier_key]
         req = BUSINESS_REBIRTH_REQ.get(tier_key, 0)
         if req > rebirths:
-            lines.append(f"**{tier_key}** ({t['label']}) - 🔒 unlocks at {req} rebirth{'s' if req != 1 else ''}")
+            lines.append(f"**{t['label']}** `{tier_key}` · 🔒 {req} rebirth{'s' if req != 1 else ''}")
         else:
-            lines.append(f"**{tier_key}** ({t['label']}) - {chips(t['price'])}, {chips(t['hourly'])}/hr")
-    await reply(ctx, embed=discord.Embed(title="businesses", description="\n".join(lines), color=discord.Color.gold()))
+            lines.append(f"**{t['label']}** `{tier_key}` · {chips(t['price'])}, makes {chips(t['hourly'])}/hr")
+    await reply(ctx, embed=discord.Embed(title="🏢 business opportunities", description="\n".join(lines), color=discord.Color.gold()))
 
 
-@bot.slash_command(name="business", description="see your business and what's available to buy")
+@bot.slash_command(name="business", description="your side hustle and what's for sale")
 async def business(ctx):
     await do_business(ctx)
 
@@ -2367,20 +2442,20 @@ async def business_cmd(ctx):
 
 async def do_buybusiness(ctx, tier):
     space = get_space(ctx)
-    tier = tier.lower().strip()
-    if tier not in BUSINESS_TIERS:
-        await reply(ctx, content=f"pick one of: {', '.join(BUSINESS_ORDER)}", ephemeral=True)
+    tier = find_item(tier, BUSINESS_TIERS)
+    if not tier:
+        await reply(ctx, content=f"not for sale. pick one: {', '.join(BUSINESS_ORDER)}", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     req = BUSINESS_REBIRTH_REQ.get(tier, 0)
     if a.get("rebirths", 0) < req:
-        await reply(ctx, content=f"**{BUSINESS_TIERS[tier]['label']}** unlocks at {req} rebirth{'s' if req != 1 else ''} - you're at {a.get('rebirths', 0)}. check /rebirth", ephemeral=True)
+        await reply(ctx, content=f"the owners of the **{BUSINESS_TIERS[tier]['label']}** only deal with people on rebirth {req}+. you're on {a.get('rebirths', 0)}", ephemeral=True)
         return
     current = a.get("business")
     if current:
         if BUSINESS_ORDER.index(current["tier"]) >= BUSINESS_ORDER.index(tier):
-            await reply(ctx, content=f"you already own {BUSINESS_TIERS[current['tier']]['label']} or better", ephemeral=True)
+            await reply(ctx, content=f"you already run the {BUSINESS_TIERS[current['tier']]['label']}. that'd be a downgrade, genius", ephemeral=True)
             return
         # auto-collect whatever built up before switching so nothing's lost
         old_tier = BUSINESS_TIERS[current["tier"]]
@@ -2389,17 +2464,17 @@ async def do_buybusiness(ctx, tier):
         a["bal"] += pending
     price = BUSINESS_TIERS[tier]["price"]
     if a["bal"] < price:
-        await reply(ctx, content=f"need {chips(price)}, you have {chips(a['bal'])}", ephemeral=True)
+        await reply(ctx, content=f"it's {chips(price)} and you've got {chips(a['bal'])}. no bank will finance you, trust me", ephemeral=True)
         return
     a["bal"] -= price
     a["business"] = {"tier": tier, "last_collect": time.time()}
     save(econ, econ_file_for(space))
     log_event(space.name, f"{ctx.author.display_name} bought the {BUSINESS_TIERS[tier]['label']} business")
-    await reply(ctx, content=f"bought the **{BUSINESS_TIERS[tier]['label']}** - earning {chips(BUSINESS_TIERS[tier]['hourly'])}/hr, claim it with /collect. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"🏢 you now own the **{BUSINESS_TIERS[tier]['label']}**. it makes {chips(BUSINESS_TIERS[tier]['hourly'])}/hr, `/collect` whenever. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="buybusiness", description="buy or upgrade your passive-income business")
-async def buybusiness(ctx, tier: Option(str, "which tier", choices=BUSINESS_ORDER)):
+@bot.slash_command(name="buybusiness", description="buy a business that makes money while you sleep")
+async def buybusiness(ctx, tier: Option(str, "which one", choices=[discord.OptionChoice(name=BUSINESS_TIERS[k]["label"], value=k) for k in BUSINESS_ORDER])):
     await do_buybusiness(ctx, tier)
 
 
@@ -2414,7 +2489,7 @@ async def do_collect(ctx):
     a = acct(econ, space, ctx.author)
     biz = a.get("business")
     if not biz:
-        await reply(ctx, content="you don't own a business yet, check /business", ephemeral=True)
+        await reply(ctx, content="collect from what? you don't own anything. `/business`", ephemeral=True)
         return
     tier = BUSINESS_TIERS[biz["tier"]]
     used_overtime = bool(a.get("overtime_pass"))
@@ -2422,29 +2497,29 @@ async def do_collect(ctx):
     elapsed_h = min((time.time() - biz["last_collect"]) / 3600, cap)
     earned = int(tier["hourly"] * elapsed_h)
     if earned <= 0:
-        await reply(ctx, content="nothing built up yet, check back later", ephemeral=True)
+        await reply(ctx, content="register's empty. give it an hour", ephemeral=True)
         return
     note = ""
     if used_overtime:
         a["overtime_pass"] = False
-        note += " (overtime pass, cap lifted)"
+        note += " (the intern worked all week)"
     if a["upgrades"].get("empire_visionary"):
         earned = int(earned * 1.15)
-        note += " (empire visionary bonus)"
+        note += " (thought leadership)"
     if a.get("rebirths"):
         earned = int(earned * rebirth_mult(a))
-        note += f" (rebirth x{a['rebirths']} bonus)"
+        note += f" (rebirth x{a['rebirths']})"
     if a.get("midas"):
         earned *= 2
         a["midas"] = False
-        note += " (midas touch, doubled!)"
+        note += " (rigged horseshoe, doubled)"
     a["bal"] += earned
     biz["last_collect"] = time.time()
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"collected {chips(earned)}{note} from your {tier['label']}. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"emptied the register at the {tier['label']}: {chips(earned)}{note}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="collect", description="claim income from your business")
+@bot.slash_command(name="collect", description="empty your business's register")
 async def collect(ctx):
     await do_collect(ctx)
 
@@ -2465,17 +2540,17 @@ async def do_upgrades(ctx):
     for name, u in UPGRADES.items():
         req = UPGRADE_REBIRTH_REQ.get(name, 0)
         if a.get("upgrades", {}).get(name):
-            status = " (owned)"
+            status = " · ✅ yours"
         elif req > rebirths:
-            status = f" - 🔒 unlocks at {req} rebirth{'s' if req != 1 else ''}"
+            status = f" · 🔒 {req} rebirth{'s' if req != 1 else ''}"
         else:
-            status = f" - {chips(u['price'])}"
-        lines.append(f"**{name}**{status} - {u['desc']}")
-    lines.append("\nbuy with `/buyupgrade <name>` - one-time, permanent, never used up or pawned")
-    await reply(ctx, embed=discord.Embed(title="upgrades", description="\n".join(lines), color=discord.Color.gold()))
+            status = f" · {chips(u['price'])}"
+        lines.append(f"{item_name(name)}{status}\n╰ {u['desc']}")
+    lines.append("\n`/buyupgrade <name>`. buy once, keep forever. Sal won't take these back")
+    await reply(ctx, embed=discord.Embed(title="🔧 life upgrades", description="\n".join(lines), color=discord.Color.gold()))
 
 
-@bot.slash_command(name="upgrades", description="see permanent upgrades you can buy")
+@bot.slash_command(name="upgrades", description="permanent perks for the career criminal")
 async def upgrades(ctx):
     await do_upgrades(ctx)
 
@@ -2487,32 +2562,32 @@ async def upgrades_cmd(ctx):
 
 async def do_buyupgrade(ctx, name):
     space = get_space(ctx)
-    name = name.lower().strip()
-    if name not in UPGRADES:
-        await reply(ctx, content=f"pick one of: {', '.join(UPGRADES.keys())}", ephemeral=True)
+    name = find_item(name, UPGRADES)
+    if not name:
+        await reply(ctx, content="no such upgrade. `/upgrades` has the list", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if a.get("upgrades", {}).get(name):
-        await reply(ctx, content=f"you already own **{name}**", ephemeral=True)
+        await reply(ctx, content=f"you already have the {item_name(name)}", ephemeral=True)
         return
     req = UPGRADE_REBIRTH_REQ.get(name, 0)
     if a.get("rebirths", 0) < req:
-        await reply(ctx, content=f"**{name}** unlocks at {req} rebirth{'s' if req != 1 else ''} - you're at {a.get('rebirths', 0)}. check /rebirth", ephemeral=True)
+        await reply(ctx, content=f"{item_name(name)} needs {req} rebirth{'s' if req != 1 else ''}. you're at {a.get('rebirths', 0)}", ephemeral=True)
         return
     price = UPGRADES[name]["price"]
     if a["bal"] < price:
-        await reply(ctx, content=f"need {chips(price)}, you have {chips(a['bal'])}", ephemeral=True)
+        await reply(ctx, content=f"{chips(price)}. you've got {chips(a['bal'])}. keep grinding", ephemeral=True)
         return
     a["bal"] -= price
     a["upgrades"][name] = True
     save(econ, econ_file_for(space))
-    log_event(space.name, f"{ctx.author.display_name} bought the {name} upgrade")
-    await reply(ctx, content=f"bought **{name}** - {UPGRADES[name]['desc']}. bal {chips(a['bal'])}")
+    log_event(space.name, f"{ctx.author.display_name} bought the {UPGRADES[name]['label']} upgrade")
+    await reply(ctx, content=f"{item_name(name)} is yours for life. {UPGRADES[name]['desc']}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="buyupgrade", description="buy a permanent upgrade")
-async def buyupgrade(ctx, name: Option(str, "which upgrade", choices=list(UPGRADES.keys()))):
+@bot.slash_command(name="buyupgrade", description="buy a permanent perk")
+async def buyupgrade(ctx, name: Option(str, "which upgrade", choices=item_choices(UPGRADES))):
     await do_buyupgrade(ctx, name)
 
 
@@ -2534,16 +2609,16 @@ async def do_rebirth(ctx):
     count = a.get("rebirths", 0)
     if count >= REBIRTH_MAX:
         await reply(ctx, content=(
-            f"you're already at the max, {REBIRTH_MAX} rebirths - that's **{rebirth_mult(a):.1f}x** earnings "
-            f"and **+{rebirth_luck(a) * 100:.2f}%** luck, permanently. nothing more to cash in for"
+            f"you're maxed, {REBIRTH_MAX} rebirths deep. **{rebirth_mult(a):.1f}x** earnings "
+            f"and **+{rebirth_luck(a) * 100:.2f}%** luck forever. there's nothing left to be reborn into"
         ), ephemeral=True)
         return
     net_worth = a["bal"] + a["bank"]
     req = rebirth_requirement(count)
     if net_worth < req:
         await reply(ctx, content=(
-            f"need {chips(req)} total net worth (bal + bank) to rebirth - you're at {chips(net_worth)}. "
-            f"/work, /crime, and a /business go a long way"
+            f"you need {chips(req)} in wallet + bank to start over. you've got {chips(net_worth)}. "
+            f"/work, /crime and a /business, or get really lucky"
         ), ephemeral=True)
         return
     new_count = count + 1
@@ -2553,42 +2628,42 @@ async def do_rebirth(ctx):
     fresh["rebirths"] = new_count
     fresh["badges"] = kept_badges
     if new_count == 1:
-        award(fresh, "rebirth", "Reborn", space.name)
+        award(fresh, "rebirth", "Born Again", space.name)
     if new_count == 5:
-        award(fresh, "rebirth_5", "Prestige Master", space.name)
+        award(fresh, "rebirth_5", "Seen Some Things", space.name)
     if new_count == REBIRTH_MAX:
-        award(fresh, "rebirth_max", "Maxed Out", space.name)
+        award(fresh, "rebirth_max", "Final Form", space.name)
     a.clear()
     a.update(fresh)
     save(econ, econ_file_for(space))
-    log_event(space.name, f"{ctx.author.display_name} reached rebirth #{new_count}")
+    log_event(space.name, f"{ctx.author.display_name} burned it all down for rebirth #{new_count}")
 
     role_note = ""
     if ctx.guild:
         g_cfg = get_guild_cfg(loadCfg(), ctx.guild)
         await grant_rebirth_roles(ctx.guild, ctx.author, new_count, g_cfg)
         if g_cfg.get("rebirth_roles"):
-            role_note = " check your roles - you might've earned a new one."
+            role_note = " also check your roles, there might be a new one."
 
     mult = rebirth_mult(a)
     luck_pct = rebirth_luck(a) * 100
-    next_line = (f"you've hit the max - {REBIRTH_MAX} rebirths, this is as strong as it gets."
+    next_line = (f"that's {REBIRTH_MAX}. you're done. there is no higher power."
                  if new_count >= REBIRTH_MAX else
-                 f"next rebirth needs {chips(rebirth_requirement(new_count))} net worth.")
+                 f"next time you'll need {chips(rebirth_requirement(new_count))}.")
     await reply(ctx, embed=discord.Embed(
-        title="🌟 REBORN",
+        title="🔥 burned it all down",
         description=(
-            f"this is rebirth **#{new_count}/{REBIRTH_MAX}**. everything's reset to {chips(starting_bal)} - "
-            f"bal, bank, loan, business, investments, upgrades, and shop inventory are all wiped.\n\n"
-            f"permanently, from now on: **{mult:.1f}x** earnings on /work, /crime, and /collect, and "
-            f"**+{luck_pct:.2f}%** success chance on /crime, /rob, and /beg.\n\n"
-            f"{next_line} check /shop, /business, and /upgrades - you may have unlocked something new.{role_note}"
+            f"rebirth **#{new_count}/{REBIRTH_MAX}**. you're back to {chips(starting_bal)} and a dream. "
+            f"wallet, bank, loan, business, investments, upgrades and stash are gone.\n\n"
+            f"what you keep forever: **{mult:.1f}x** on /work, /crime and /collect, and "
+            f"**+{luck_pct:.2f}%** odds on /crime, /rob and /beg.\n\n"
+            f"{next_line} new stuff might be open in /shop, /business and /upgrades.{role_note}"
         ),
         color=discord.Color.gold()
     ))
 
 
-@bot.slash_command(name="rebirth", description="prestige reset - trade your net worth for a permanent earnings + luck boost")
+@bot.slash_command(name="rebirth", description="burn your fortune for a permanent earnings and luck boost")
 async def rebirth(ctx):
     await do_rebirth(ctx)
 
@@ -2604,10 +2679,10 @@ async def rebirth_cmd(ctx):
 # their normal steal
 async def do_bounty(ctx, target, amount):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     if target.id == ctx.author.id:
-        await reply(ctx, content="cant put a bounty on yourself", ephemeral=True)
+        await reply(ctx, content="a bounty on yourself is just a really sad fundraiser", ephemeral=True)
         return
     if target.bot:
         await reply(ctx, content="bots dont have bounties", ephemeral=True)
@@ -2615,7 +2690,7 @@ async def do_bounty(ctx, target, amount):
     econ = loadEcon()
     a = acct(econ, ctx.guild, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     a["bal"] -= amount
     save(econ)
@@ -2626,10 +2701,10 @@ async def do_bounty(ctx, target, amount):
     bounties[tid] = bounties.get(tid, 0) + amount
     saveCfg(all_cfg)
     log_event(ctx.guild.name, f"{ctx.author.display_name} put a {chips(amount)} bounty on {target.display_name}")
-    await reply(ctx, content=f"💰 bounty placed: {chips(bounties[tid])} total on {target.mention} - the next successful /rob against them claims it")
+    await reply(ctx, content=f"🎯 there's now {chips(bounties[tid])} on {target.mention}'s head. whoever robs them first takes it all")
 
 
-@bot.slash_command(name="bounty", description="put chips on someone's head, claimed via a successful rob")
+@bot.slash_command(name="bounty", description="put a price on someone's head. first to rob them collects")
 async def bounty(ctx, user: Option(discord.Member, "who"), amount: Option(str, "how much (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -2644,22 +2719,22 @@ async def bounty_cmd(ctx, user: discord.Member, amount: Amount):
 
 async def do_bounties(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     g = get_guild_cfg(loadCfg(), ctx.guild)
     bounties = g.get("bounties", {})
     if not bounties:
-        await reply(ctx, content="no active bounties right now")
+        await reply(ctx, content="no prices on anyone's head. everyone's getting along, gross")
         return
     lines = []
     for uid, amt in sorted(bounties.items(), key=lambda kv: -kv[1]):
         m = ctx.guild.get_member(int(uid))
         nm = m.display_name if m else f"user {uid}"
         lines.append(f"{nm}: {chips(amt)}")
-    await reply(ctx, embed=discord.Embed(title="active bounties", description="\n".join(lines), color=discord.Color.red()))
+    await reply(ctx, embed=discord.Embed(title="🎯 wanted", description="\n".join(lines) + "\n\nrob them to collect", color=discord.Color.red()))
 
 
-@bot.slash_command(name="bounties", description="see who has a bounty on them")
+@bot.slash_command(name="bounties", description="who's got a price on their head")
 async def bounties(ctx):
     await do_bounties(ctx)
 
@@ -2676,22 +2751,22 @@ INVEST_RATES = {1: 0.03, 3: 0.10, 7: 0.25}  # days -> total return, better than 
 async def do_invest(ctx, amount, days):
     space = get_space(ctx)
     if days not in INVEST_RATES:
-        await reply(ctx, content=f"pick a term: {', '.join(str(d) for d in INVEST_RATES)} days", ephemeral=True)
+        await reply(ctx, content=f"the broker only does {', '.join(str(d) for d in INVEST_RATES)} day terms", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     payout = int(amount * (1 + INVEST_RATES[days]))
     a["bal"] -= amount
     a["investments"].append({"amount": amount, "payout": payout, "matures": time.time() + days * 86400})
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"locked up {chips(amount)} for {days}d, matures to {chips(payout)}. check /inventory for status")
+    await reply(ctx, content=f"📈 your guy in a suit locked up {chips(amount)} for {days}d. it comes back as {chips(payout)}, allegedly. `/inventory` to check on it")
 
 
-@bot.slash_command(name="invest", description="lock chips up for better returns than the bank")
-async def invest(ctx, amount: Option(str, "how much (or 'all')"), days: Option(int, "term length", choices=list(INVEST_RATES.keys()))):
+@bot.slash_command(name="invest", description="lock chips away with a guy in a suit for better returns")
+async def invest(ctx, amount: Option(str, "how much (or 'all')"), days: Option(int, "how many days", choices=list(INVEST_RATES.keys()))):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
         return
@@ -2722,13 +2797,13 @@ RPS_WIN_MULT = 0.91        # 1/3 chance (1/3 ties push), EV = -3%
 async def do_coinflip(ctx, amount, side):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0 or amount > a["bal"]:
-            await reply(ctx, content="bad bet amount", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
         rig = pop_rig(space, ctx.author)
         if rig == "win":
@@ -2745,18 +2820,19 @@ async def do_coinflip(ctx, amount, side):
             # anything, so chips only ever pile up and never drain
             won = await take_tax(space, int(amount * COINFLIP_WIN_MULT))
             a["bal"] += won
-            msg = f"landed {result}, you won {chips(won)}! bal: {chips(a['bal'])}"
+            msg = f"🪙 {result}. called it, +{chips(won)}. wallet: {chips(a['bal'])}"
             net = won
         else:
             a["bal"] -= amount
-            msg = f"landed {result}, lost {chips(amount)}. bal: {chips(a['bal'])}"
+            msg = f"🪙 {result}. " + random.choice(["the coin hates you", "50/50 and you still blew it", "should've picked the other one",
+                                                      "physics said no"]) + f", -{chips(amount)}. wallet: {chips(a['bal'])}"
             net = -amount
         check_bet_badges(a, space.name, amount, bal_before, net)
         save(econ, econ_file_for(space))
     await reply(ctx, content=msg)
 
 
-@bot.slash_command(name="coinflip", description="flip a coin, ~3% house edge on the payout")
+@bot.slash_command(name="coinflip", description="heads or tails, the dumbest way to double up")
 async def coinflip(ctx, amount: Option(str, "bet (or 'all')"), side: Option(str, "pick one", choices=["heads", "tails"])):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -2768,7 +2844,7 @@ async def coinflip(ctx, amount: Option(str, "bet (or 'all')"), side: Option(str,
 async def coinflip_cmd(ctx, amount: Amount, side: str):
     side = side.lower()
     if side not in ("heads", "tails"):
-        await reply(ctx, content="pick heads or tails", ephemeral=True)
+        await reply(ctx, content="it's a coin. heads or tails", ephemeral=True)
         return
     await do_coinflip(ctx, amount, side)
 
@@ -2781,16 +2857,16 @@ SYMS = {"🍒": 40, "🍋": 25, "🔔": 15, "⭐": 10, "💎": 5, "7️⃣": 2}
 async def do_slots(ctx, amount):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0:
-            await reply(ctx, content="bet something real", ephemeral=True)
+            await reply(ctx, content="bet something, coward", ephemeral=True)
             return
         if amount > a["bal"]:
-            await reply(ctx, content="not enough chips", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
 
         rig = pop_rig(space, ctx.author)
@@ -2832,8 +2908,8 @@ async def do_slots(ctx, amount):
                 pool = gcfg["jackpot"]
                 won += pool
                 gcfg["jackpot"] = 500
-                jackpot_note = f"\n🎉 JACKPOT on top of that: +{chips(pool)}"
-                log_event(space.name, f"{ctx.author.display_name} hit the jackpot for {chips(pool)}!")
+                jackpot_note = f"\n🚨 TRIPLE SEVENS. the whole jackpot is yours: +{chips(pool)}. the floor manager is crying"
+                log_event(space.name, f"{ctx.author.display_name} hit the slots jackpot for {chips(pool)}")
             else:
                 gcfg["jackpot"] += max(1, int(amount * 0.02))
             saveCfg(all_cfg)
@@ -2845,10 +2921,10 @@ async def do_slots(ctx, amount):
         a["bal"] = a["bal"] - amount + won
         check_bet_badges(a, space.name, amount, a["bal"] - net, net)
         save(econ, econ_file_for(space))
-    await reply(ctx, content=f"[ {' '.join(reels)} ]\n{'won' if net>=0 else 'lost'} {chips(abs(net))} - bal {chips(a['bal'])}{jackpot_note}")
+    await reply(ctx, content=f"[ {' '.join(reels)} ]\n{'paid out' if net>=0 else 'ate'} {chips(abs(net))}. wallet {chips(a['bal'])}{jackpot_note}")
 
 
-@bot.slash_command(name="slots", description="spin it")
+@bot.slash_command(name="slots", description="pull the lever, feel something")
 async def slots(ctx, amount: Option(str, "bet (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -2864,10 +2940,10 @@ async def slots_cmd(ctx, amount: Amount):
 async def do_jackpot(ctx):
     space = get_space(ctx)
     g = get_guild_cfg(loadCfg(), space)
-    await reply(ctx, content=f"current jackpot: {chips(g['jackpot'])} - land triple 7️⃣ on /slots to take it")
+    await reply(ctx, content=f"🎰 the jackpot's sitting at {chips(g['jackpot'])}. hit three 7️⃣ on /slots and it's yours")
 
 
-@bot.slash_command(name="jackpot", description="see the current slots jackpot")
+@bot.slash_command(name="jackpot", description="how fat the slots jackpot is right now")
 async def jackpot(ctx):
     await do_jackpot(ctx)
 
@@ -2880,16 +2956,16 @@ async def jackpot_cmd(ctx):
 async def do_dice(ctx, amount, guess):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     if guess < 1 or guess > 6:
-        await reply(ctx, content="guess has to be 1-6", ephemeral=True)
+        await reply(ctx, content="it's a die. 1 to 6", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0 or amount > a["bal"]:
-            await reply(ctx, content="bad bet amount", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
         rig = pop_rig(space, ctx.author)
         if rig == "win":
@@ -2902,18 +2978,18 @@ async def do_dice(ctx, amount, guess):
         if roll == guess:
             won = await take_tax(space, int(amount * DICE_WIN_MULT))
             a["bal"] += won
-            msg = f"rolled a {roll}, nailed it! won {chips(won)}. bal: {chips(a['bal'])}"
+            msg = f"🎲 {roll}. psychic. +{chips(won)}, wallet: {chips(a['bal'])}"
             net = won
         else:
             a["bal"] -= amount
-            msg = f"rolled a {roll}, missed your {guess}. lost {chips(amount)}. bal: {chips(a['bal'])}"
+            msg = f"🎲 {roll}, not {guess}. -{chips(amount)}, wallet: {chips(a['bal'])}"
             net = -amount
         check_bet_badges(a, space.name, amount, bal_before, net)
         save(econ, econ_file_for(space))
     await reply(ctx, content=msg)
 
 
-@bot.slash_command(name="dice", description="guess the roll, ~4.8x payout")
+@bot.slash_command(name="dice", description="call the number on one die, pays ~4.8x")
 async def dice(ctx, amount: Option(str, "bet (or 'all')"), guess: Option(int, "1-6", min_value=1, max_value=6)):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -2938,21 +3014,21 @@ def roulette_color(n):
 async def do_roulette(ctx, amount, choice):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0 or amount > a["bal"]:
-            await reply(ctx, content="bad bet amount", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
 
         choice = choice.lower().strip()
         if choice.isdigit() and (int(choice) < 0 or int(choice) > 36):
-            await reply(ctx, content="numbers are 0-36", ephemeral=True)
+            await reply(ctx, content="the wheel goes 0 to 36, champ", ephemeral=True)
             return
         if not (choice.isdigit() or choice in ("red", "black", "green")):
-            await reply(ctx, content="bet red, black, green, or a number 0-36", ephemeral=True)
+            await reply(ctx, content="red, black, green or a number 0-36. it's not that deep", ephemeral=True)
             return
 
         rig = pop_rig(space, ctx.author)
@@ -3000,10 +3076,10 @@ async def do_roulette(ctx, amount, choice):
         a["bal"] = a["bal"] - amount + won
         save(econ, econ_file_for(space))
         bal_after = a["bal"]
-    await reply(ctx, content=f"ball landed on {spin} ({color})\n{'won' if net>=0 else 'lost'} {chips(abs(net))} - bal {chips(bal_after)}")
+    await reply(ctx, content=f"{ {'red': '🔴', 'black': '⚫', 'green': '🟢'}[color]} the ball drops on {spin} {color}\n{'you hit for' if net>=0 else 'the house takes'} {chips(abs(net))}. wallet {chips(bal_after)}")
 
 
-@bot.slash_command(name="roulette", description="bet on red/black/green or a straight number")
+@bot.slash_command(name="roulette", description="red, black, green, or one number if you're feeling stupid")
 async def roulette(ctx, amount: Option(str, "bet (or 'all')"), choice: Option(str, "red, black, green, or 0-36")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3030,7 +3106,7 @@ class AllInConfirm(discord.ui.View):
 
     async def interaction_check(self, i):
         if i.user.id != self.author.id:
-            await i.response.send_message("not your bet", ephemeral=True)
+            await i.response.send_message("hands off, it's not your stack", ephemeral=True)
             return False
         return True
 
@@ -3043,9 +3119,9 @@ class AllInConfirm(discord.ui.View):
             c.disabled = True
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(content="all-in offer expired, nothing was wagered.", view=self)
+                await self.message.edit(content="you froze up. nothing was bet.", view=self)
 
-    @discord.ui.button(label="Yes, send it all", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="Send it", style=discord.ButtonStyle.danger)
     async def confirm(self, b, i):
         spin = random.randint(0, 36)
         color = roulette_color(spin)
@@ -3061,36 +3137,39 @@ class AllInConfirm(discord.ui.View):
         for c in self.children:
             c.disabled = True
         net = won - self.bet
-        result = f"ball landed on {spin} ({color}) - " + (f"YOU WON {chips(won)}" if net >= 0 else f"lost it all, -{chips(self.bet)}")
-        await i.response.edit_message(content=f"{result}\nbal: {chips(bal_after)}", view=self)
+        result = f"ball drops on {spin} {color}. " + (f"🤑 YOU ABSOLUTE MANIAC. {chips(won)}" if net >= 0 else
+                                                       random.choice([f"💀 and just like that, {chips(self.bet)} is gone",
+                                                                      f"💀 {chips(self.bet)}, evaporated. call your mom",
+                                                                      f"💀 the house thanks you for {chips(self.bet)}"]))
+        await i.response.edit_message(content=f"{result}\nwallet: {chips(bal_after)}", view=self)
 
-    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Chicken out", style=discord.ButtonStyle.secondary)
     async def cancel(self, b, i):
         for c in self.children:
             c.disabled = True
-        await i.response.edit_message(content="chickened out, bet cancelled", view=self)
+        await i.response.edit_message(content="🐔 bawk. bet's off", view=self)
 
 
 async def do_allin(ctx, choice):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     choice = choice.lower().strip()
     if choice not in ("red", "black", "green"):
-        await reply(ctx, content="allin does red, black or green", ephemeral=True)
+        await reply(ctx, content="all in on red, black or green. pick a color", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if a["bal"] <= 0:
-        await reply(ctx, content="you're broke, nothing to bet", ephemeral=True)
+        await reply(ctx, content="all in on what? your wallet's empty", ephemeral=True)
         return
     view = AllInConfirm(ctx.author, space, choice, a["bal"])
-    odds = " green hits 1 in 37 times and pays 35x." if choice == "green" else ""
-    await reply(ctx, content=f"betting your entire stack ({chips(a['bal'])}) on **{choice}**.{odds} you sure?", view=view)
+    odds = " green hits 1 in 37 and pays 35x. this is a terrible idea." if choice == "green" else ""
+    await reply(ctx, content=f"every last chip, {chips(a['bal'])}, on **{choice}**.{odds} for real?", view=view)
 
 
-@bot.slash_command(name="allin", description="bet your entire balance on red, black or green")
+@bot.slash_command(name="allin", description="your whole wallet on one spin. no notes")
 async def allin(ctx, choice: Option(str, "red or black pays 2x, green pays 35x", choices=["red", "black", "green"])):
     await do_allin(ctx, choice)
 
@@ -3111,13 +3190,13 @@ def card_disp(n):
 async def do_war(ctx, amount):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0 or amount > a["bal"]:
-            await reply(ctx, content="bad bet amount", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
 
         rig = pop_rig(space, ctx.author)
@@ -3128,20 +3207,20 @@ async def do_war(ctx, amount):
         else:
             mine, dealer = random.randint(2, 14), random.randint(2, 14)
         if mine == dealer:
-            msg = f"you drew {card_disp(mine)}, dealer drew {card_disp(dealer)} - tie, push, bet returned untouched"
+            msg = f"you {card_disp(mine)}, dealer {card_disp(dealer)}. tie, push. nobody wins, nobody's happy"
         elif mine > dealer:
             won = await take_tax(space, int(amount * WAR_WIN_MULT))
             a["bal"] += won
-            msg = f"you drew {card_disp(mine)}, dealer drew {card_disp(dealer)} - you win {chips(won)}"
+            msg = f"you {card_disp(mine)}, dealer {card_disp(dealer)}. you take it, +{chips(won)}"
         else:
             a["bal"] -= amount
-            msg = f"you drew {card_disp(mine)}, dealer drew {card_disp(dealer)} - dealer wins, lost {chips(amount)}"
+            msg = f"you {card_disp(mine)}, dealer {card_disp(dealer)}. dealer smirks, -{chips(amount)}"
         save(econ, econ_file_for(space))
         bal_after = a["bal"]
-    await reply(ctx, content=f"{msg}. bal {chips(bal_after)}")
+    await reply(ctx, content=f"{msg}. wallet {chips(bal_after)}")
 
 
-@bot.slash_command(name="war", description="one card each, highest wins, tie is a push")
+@bot.slash_command(name="war", description="one card each, high card takes it. a game for simple people")
 async def war(ctx, amount: Option(str, "bet (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3171,12 +3250,12 @@ class HiLo(discord.ui.View):
 
     async def interaction_check(self, i):
         if i.user.id != self.author.id:
-            await i.response.send_message("not your game", ephemeral=True)
+            await i.response.send_message("get your own game", ephemeral=True)
             return False
         return True
 
     def show(self):
-        return f"pot: {chips(self.pot)}\ncurrent card: {card_disp(self.current)}\nhigher, lower, or cash out?"
+        return f"🃏 **{card_disp(self.current)}** on the table\npot: {chips(self.pot)}\nhigher, lower, or walk away?"
 
     async def on_timeout(self):
         # no on_timeout meant a stale hilo game just kept showing live
@@ -3190,7 +3269,7 @@ class HiLo(discord.ui.View):
             c.disabled = True
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(content=self.show() + "\n\n⏱️ timed out, game closed - nothing was wagered.", view=self)
+                await self.message.edit(content=self.show() + "\n\n⏱️ you wandered off. game's closed, nothing was bet.", view=self)
 
     async def _cash_out(self, i, note=""):
         net = self.pot - self.amount
@@ -3203,12 +3282,12 @@ class HiLo(discord.ui.View):
         for c in self.children:
             c.disabled = True
         sign = "+" if net >= 0 else ""
-        await i.response.edit_message(content=f"cashed out {chips(self.pot)} ({sign}{net} net){note}. bal {chips(bal_after)}", view=self)
+        await i.response.edit_message(content=f"💸 walked away with {chips(self.pot)} ({sign}{net:,} net){note}. wallet {chips(bal_after)}", view=self)
 
     async def guess(self, i, direction):
         new = random.randint(2, 14)
         if new == self.current:
-            await i.response.edit_message(content=self.show() + f"\n\ntied on {card_disp(new)} - push, guess again", view=self)
+            await i.response.edit_message(content=self.show() + f"\n\nanother {card_disp(new)}. push, go again", view=self)
             return
         correct = (direction == "higher") == (new > self.current)
         if correct:
@@ -3228,7 +3307,7 @@ class HiLo(discord.ui.View):
             self.rounds += 1
             self.pot = min(int(self.pot * round_multiplier), self.amount * HILO_MAX_POT_MULTIPLE)
             if self.rounds >= HILO_MAX_ROUNDS:
-                await self._cash_out(i, note=f" - hit the {HILO_MAX_ROUNDS}-round cap, auto cashed out")
+                await self._cash_out(i, note=f". that's {HILO_MAX_ROUNDS} rounds, the dealer made you take it")
                 return
             await i.response.edit_message(content=self.show(), view=self)
         else:
@@ -3246,7 +3325,7 @@ class HiLo(discord.ui.View):
                 bal_after = a["bal"]
             for c in self.children:
                 c.disabled = True
-            await i.response.edit_message(content=self.show() + f"\n\nwrong, lost {chips(self.amount)}. bal {chips(bal_after)}", view=self)
+            await i.response.edit_message(content=self.show() + f"\n\nwrong call. greed got you, -{chips(self.amount)}. wallet {chips(bal_after)}", view=self)
 
     @discord.ui.button(label="Higher", style=discord.ButtonStyle.success)
     async def higher(self, b, i):
@@ -3256,7 +3335,7 @@ class HiLo(discord.ui.View):
     async def lower(self, b, i):
         await self.guess(i, "lower")
 
-    @discord.ui.button(label="Cash Out", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Walk away", style=discord.ButtonStyle.secondary)
     async def cashout(self, b, i):
         await self._cash_out(i)
 
@@ -3264,19 +3343,19 @@ class HiLo(discord.ui.View):
 async def do_hilo(ctx, amount):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     first = random.randint(2, 14)
     view = HiLo(ctx.author, space, amount, first)
     await reply(ctx, content=view.show(), view=view)
 
 
-@bot.slash_command(name="hilo", description="guess higher or lower, pot grows each correct guess")
+@bot.slash_command(name="hilo", description="higher or lower. know when to walk away (you won't)")
 async def hilo(ctx, amount: Option(str, "bet (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3304,31 +3383,31 @@ def crash_roll():
 async def do_crash(ctx, amount, target):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     if target < 1.01:
-        await reply(ctx, content="target has to be at least 1.01x", ephemeral=True)
+        await reply(ctx, content="cash out at 1.01x or higher. aim a little, jesus", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
 
     crash_point = crash_roll()
     if crash_point >= target:
         payout = int(amount * target)
         a["bal"] += payout - amount
-        msg = f"crashed at {crash_point}x - your {target}x cashed out clean, won {chips(payout - amount)}"
+        msg = f"🚀 it went to {crash_point}x and you bailed at {target}x like a pro. +{chips(payout - amount)}"
     else:
         a["bal"] -= amount
-        msg = f"crashed at {crash_point}x, before your {target}x target - lost {chips(amount)}"
+        msg = f"💥 blew up at {crash_point}x. you were holding out for {target}x. -{chips(amount)}"
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"{msg}. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"{msg}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="crash", description="pick a cash-out multiplier, see if the crash clears it")
-async def crash(ctx, amount: Option(str, "bet (or 'all')"), target: Option(float, "cash-out multiplier, e.g. 2.5", min_value=1.01)):
+@bot.slash_command(name="crash", description="pick when you bail. if the rocket blows first, you're toast")
+async def crash(ctx, amount: Option(str, "bet (or 'all')"), target: Option(float, "bail at this multiplier, like 2.5", min_value=1.01)):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
         return
@@ -3366,7 +3445,7 @@ class BJ(discord.ui.View):
 
     async def interaction_check(self, i):
         if i.user.id != self.author.id:
-            await i.response.send_message("not your game", ephemeral=True)
+            await i.response.send_message("get your own game", ephemeral=True)
             return False
         return True
 
@@ -3375,7 +3454,7 @@ class BJ(discord.ui.View):
             dside = " ".join(str(c) for c in self.dealer) + f" ({handtotal(self.dealer)})"
         else:
             dside = f"{self.dealer[0]} ?"
-        return f"you: {' '.join(str(c) for c in self.me)} ({handtotal(self.me)})\ndealer: {dside}\nbet: {chips(self.bet)}"
+        return f"🃏 you: {' '.join(str(c) for c in self.me)} ({handtotal(self.me)})\n🎩 dealer: {dside}\non the felt: {chips(self.bet)}"
 
     async def on_timeout(self):
         # same dead-view problem as hilo/mines - a hand left open past 60s
@@ -3386,7 +3465,7 @@ class BJ(discord.ui.View):
             c.disabled = True
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(content=self.show(True) + "\n\n⏱️ timed out, hand closed - nothing was wagered.", view=self)
+                await self.message.edit(content=self.show(True) + "\n\n⏱️ the dealer got bored and mucked your hand. nothing was bet.", view=self)
 
     async def payout(self, i, msg, delta):
         # reload fresh instead of the econ snapshot from whenever this hand
@@ -3401,14 +3480,14 @@ class BJ(discord.ui.View):
             bal_after = a["bal"]
         for c in self.children:
             c.disabled = True
-        await i.response.edit_message(content=self.show(True) + f"\n\n{msg}, bal {chips(bal_after)}", view=self)
+        await i.response.edit_message(content=self.show(True) + f"\n\n{msg}. wallet {chips(bal_after)}", view=self)
 
     @discord.ui.button(label="Hit", style=discord.ButtonStyle.primary)
     async def hit(self, b, i):
         self.can_double = False
         self.me.append(cardval())
         if handtotal(self.me) > 21:
-            await self.payout(i, "bust, you lose", -self.bet)
+            await self.payout(i, "💥 bust. you just had to hit", -self.bet)
             return
         await i.response.edit_message(content=self.show(), view=self)
 
@@ -3418,49 +3497,49 @@ class BJ(discord.ui.View):
             self.dealer.append(cardval())
         p, d = handtotal(self.me), handtotal(self.dealer)
         if d > 21 or p > d:
-            await self.payout(i, "you win", self.bet)
+            await self.payout(i, f"✅ you beat the dealer, +{chips(self.bet)}", self.bet)
         elif p == d:
-            await self.payout(i, "push", 0)
+            await self.payout(i, "push. you get your money back and nothing else", 0)
         else:
-            await self.payout(i, "you lose", -self.bet)
+            await self.payout(i, f"❌ dealer wins. -{chips(self.bet)}", -self.bet)
 
     @discord.ui.button(label="Double Down", style=discord.ButtonStyle.success)
     async def double(self, b, i):
         if not self.can_double:
-            await i.response.send_message("only good as your first move, before you've hit", ephemeral=True)
+            await i.response.send_message("you can only double on your first move, you already hit", ephemeral=True)
             return
         econ = loadEcon(econ_file_for(self.guild))
         a = acct(econ, self.guild, self.author)
         if a["bal"] < self.bet:
-            await i.response.send_message("not enough chips to double this bet", ephemeral=True)
+            await i.response.send_message("you can't afford to double. know your limits (you don't)", ephemeral=True)
             return
         self.can_double = False
         self.bet *= 2
         self.me.append(cardval())
         if handtotal(self.me) > 21:
-            await self.payout(i, "bust on the double, you lose", -self.bet)
+            await self.payout(i, "💥 doubled down and busted. legendary stupidity", -self.bet)
             return
         while handtotal(self.dealer) < 17:
             self.dealer.append(cardval())
         p, d = handtotal(self.me), handtotal(self.dealer)
         if d > 21 or p > d:
-            await self.payout(i, "you win (doubled)", self.bet)
+            await self.payout(i, f"🔥 doubled down and it paid, +{chips(self.bet)}", self.bet)
         elif p == d:
-            await self.payout(i, "push (doubled)", 0)
+            await self.payout(i, "doubled down for a push. all that stress for nothing", 0)
         else:
-            await self.payout(i, "you lose (doubled)", -self.bet)
+            await self.payout(i, f"❌ doubled down and lost double. -{chips(self.bet)}", -self.bet)
 
 
 async def do_blackjack(ctx, amount):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0 or amount > a["bal"]:
-            await reply(ctx, content="bad bet amount", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
 
         me = [cardval(), cardval()]
@@ -3474,13 +3553,13 @@ async def do_blackjack(ctx, amount):
             for c in v.children:
                 c.disabled = True
             bal_after = a["bal"]
-            await reply(ctx, content=f"blackjack!\n{v.show(True)}\n\nwon {chips(payout)}, bal {chips(bal_after)}", view=v)
+            await reply(ctx, content=f"🖤 **BLACKJACK**, straight off the deal\n{v.show(True)}\n\n+{chips(payout)}. wallet {chips(bal_after)}", view=v)
             return
 
     await reply(ctx, content=v.show(), view=v)
 
 
-@bot.slash_command(name="blackjack", description="hit or stand vs the dealer")
+@bot.slash_command(name="blackjack", description="21 against a dealer who's seen it all")
 async def blackjack(ctx, amount: Option(str, "bet (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3507,7 +3586,7 @@ class DuelConfirm(discord.ui.View):
 
     async def interaction_check(self, i):
         if i.user.id != self.opponent.id:
-            await i.response.send_message("this challenge isnt for you", ephemeral=True)
+            await i.response.send_message("nobody challenged you, sit down", ephemeral=True)
             return False
         return True
 
@@ -3520,7 +3599,7 @@ class DuelConfirm(discord.ui.View):
             c.disabled = True
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(content="duel challenge expired, nothing was wagered.", view=self)
+                await self.message.edit(content="🐔 no answer. they're scared. nothing was bet.", view=self)
 
     @discord.ui.button(label="Accept", style=discord.ButtonStyle.success)
     async def accept(self, b, i):
@@ -3531,7 +3610,7 @@ class DuelConfirm(discord.ui.View):
             if chal["bal"] < self.amount or opp["bal"] < self.amount:
                 for c in self.children:
                     c.disabled = True
-                await i.response.edit_message(content="one of you doesn't have enough chips anymore, duel cancelled", view=self)
+                await i.response.edit_message(content="one of you went broke in the meantime. duel's off", view=self)
                 return
             winner = random.choice([self.challenger, self.opponent])
             loser = self.opponent if winner.id == self.challenger.id else self.challenger
@@ -3542,38 +3621,38 @@ class DuelConfirm(discord.ui.View):
             save(econ, econ_file_for(self.guild))
         for c in self.children:
             c.disabled = True
-        await i.response.edit_message(content=f"⚔️ {winner.mention} wins the duel and takes {chips(self.amount)} from {loser.mention}", view=self)
+        await i.response.edit_message(content=f"⚔️ coin's down. {winner.mention} takes {chips(self.amount)} off {loser.mention}. no rematches, no crying", view=self)
 
     @discord.ui.button(label="Decline", style=discord.ButtonStyle.secondary)
     async def decline(self, b, i):
         for c in self.children:
             c.disabled = True
-        await i.response.edit_message(content="duel declined", view=self)
+        await i.response.edit_message(content="🐔 they said no. coward behavior", view=self)
 
 
 async def do_duel(ctx, opponent, amount):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     if opponent.id == ctx.author.id:
-        await reply(ctx, content="cant duel yourself", ephemeral=True)
+        await reply(ctx, content="you can't duel yourself. well you can, but not here", ephemeral=True)
         return
     if opponent.bot:
-        await reply(ctx, content="bots dont duel", ephemeral=True)
+        await reply(ctx, content="bots don't gamble, they just watch", ephemeral=True)
         return
     if is_banned(ctx.author, ctx.guild):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     econ = loadEcon()
     a = acct(econ, ctx.guild, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad wager amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     view = DuelConfirm(ctx.author, opponent, ctx.guild, amount)
-    await reply(ctx, content=f"{opponent.mention}, {ctx.author.mention} is challenging you to a {chips(amount)} duel - coinflip decides. accept?", view=view)
+    await reply(ctx, content=f"⚔️ {opponent.mention}, {ctx.author.mention} wants to flip you for {chips(amount)}. you in?", view=view)
 
 
-@bot.slash_command(name="duel", description="challenge someone to a coinflip wager")
+@bot.slash_command(name="duel", description="flip a coin against someone for real money")
 async def duel(ctx, user: Option(discord.Member, "who to challenge"), amount: Option(str, "wager (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3595,21 +3674,23 @@ SCRATCH_WEIGHTS = [45, 25, 15, 8, 4, 2, 1]
 async def do_scratch(ctx):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if a["bal"] < SCRATCH_PRICE:
-        await reply(ctx, content=f"tickets cost {chips(SCRATCH_PRICE)}, you don't have enough", ephemeral=True)
+        await reply(ctx, content=f"a ticket's {chips(SCRATCH_PRICE)}. you can't even afford gas station gambling", ephemeral=True)
         return
     prize = random.choices(SCRATCH_PRIZES, weights=SCRATCH_WEIGHTS, k=1)[0]
     a["bal"] = a["bal"] - SCRATCH_PRICE + prize
     save(econ, econ_file_for(space))
-    result = f"won {chips(prize)}!" if prize > 0 else "nothing this time"
-    await reply(ctx, content=f"🎟️ scratched a {chips(SCRATCH_PRICE)} ticket... {result} bal {chips(a['bal'])}")
+    result = (f"🤑 {chips(prize)}! quit your job" if prize >= 500 else f"{chips(prize)}. better than nothing" if prize > 0
+              else random.choice(["nothing. you scratched it with a quarter you couldn't afford", "nothing. straight in the bin",
+                                  "\"try again\". the ticket is mocking you"]))
+    await reply(ctx, content=f"🎟️ scratched a {chips(SCRATCH_PRICE)} ticket... {result}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="scratch", description=f"buy a {SCRATCH_PRICE}-chip scratch ticket, instant reveal")
+@bot.slash_command(name="scratch", description=f"{SCRATCH_PRICE}-chip scratcher. gas station gambling at its finest")
 async def scratch(ctx):
     await do_scratch(ctx)
 
@@ -3621,41 +3702,43 @@ async def scratch_cmd(ctx):
 
 # ================= HORSE RACING =================
 HORSES = [
-    {"name": "Thunderbolt", "odds": 2},
-    {"name": "Lucky Star", "odds": 3},
-    {"name": "Midnight Runner", "odds": 4},
-    {"name": "Golden Hoof", "odds": 6},
+    {"name": "Not Today Satan", "odds": 2, "old": "thunderbolt"},
+    {"name": "Mortgage Payment", "odds": 3, "old": "lucky star"},
+    {"name": "Three Legs Larry", "odds": 4, "old": "midnight runner"},
+    {"name": "Ex-Wife's Lawyer", "odds": 6, "old": "golden hoof"},
 ]
 
 
 async def do_horserace(ctx, amount, horse_name):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
-    pick = next((h for h in HORSES if h["name"].lower() == horse_name.lower().strip()), None)
+    q = horse_name.lower().strip()
+    pick = next((h for h in HORSES if q in (h["name"].lower(), h["old"])), None)
     if not pick:
         names = ", ".join(h["name"] for h in HORSES)
-        await reply(ctx, content=f"pick one of: {names}", ephemeral=True)
+        await reply(ctx, content=f"that horse isn't running. today's field: {names}", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     winner = random.choice(HORSES)
     if winner["name"] == pick["name"]:
         payout = amount * pick["odds"]
         a["bal"] += payout - amount
-        msg = f"🏇 {winner['name']} wins! you called it at {pick['odds']}x, +{chips(payout - amount)}"
+        msg = f"🏇 **{winner['name']}** by a nose! you had it at {pick['odds']}x, +{chips(payout - amount)}"
     else:
         a["bal"] -= amount
-        msg = f"🏇 {winner['name']} wins - you backed {pick['name']}, lost {chips(amount)}"
+        msg = f"🏇 **{winner['name']}** wins. {pick['name']} " + random.choice(["stopped to eat grass", "is on its way to the glue factory",
+                                                                               "went the wrong way", "never really wanted it"]) + f". -{chips(amount)}"
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"{msg}. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"{msg}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="horserace", description="bet on a horse, payout scales with its odds")
+@bot.slash_command(name="horserace", description="back a horse. longer odds, bigger payout, sadder horse")
 async def horserace(ctx, amount: Option(str, "bet (or 'all')"), horse: Option(str, "which horse", choices=[h["name"] for h in HORSES])):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3678,12 +3761,12 @@ PLINKO_MULTS = [5.6, 2.1, 1.4, 0.6, 0.3, 0.6, 1.4, 2.1, 5.6]
 async def do_plinko(ctx, amount):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     path = [random.randint(0, 1) for _ in range(PLINKO_ROWS)]
     bucket = sum(path)
@@ -3693,10 +3776,10 @@ async def do_plinko(ctx, amount):
     save(econ, econ_file_for(space))
     slots_row = ["·"] * len(PLINKO_MULTS)
     slots_row[bucket] = "●"
-    await reply(ctx, content=f"[ {' '.join(slots_row)} ]\nlanded in the {mult}x slot - {'won' if payout>=amount else 'lost'} {chips(abs(payout - amount))}. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"[ {' '.join(slots_row)} ]\nbounced into the {mult}x slot. {'up' if payout>=amount else 'down'} {chips(abs(payout - amount))}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="plinko", description="drop a chip through the pegs")
+@bot.slash_command(name="plinko", description="drop a chip and pray to the pegs")
 async def plinko(ctx, amount: Option(str, "bet (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3736,7 +3819,7 @@ class MinesTile(discord.ui.Button):
     async def callback(self, interaction):
         view: MinesGame = self.view
         if interaction.user.id != view.author.id:
-            await interaction.response.send_message("not your game", ephemeral=True)
+            await interaction.response.send_message("get your own board", ephemeral=True)
             return
         if view.over or self.idx in view.revealed:
             await interaction.response.defer()
@@ -3758,7 +3841,7 @@ class MinesTile(discord.ui.Button):
                 a["bal"] -= view.amount
                 save(econ, econ_file_for(view.guild))
                 bal_after = a["bal"]
-            await interaction.response.edit_message(content=f"💥 hit a mine! lost {chips(view.amount)}. bal {chips(bal_after)}", view=view)
+            await interaction.response.edit_message(content=f"💥 BOOM. you found a mine with your face. -{chips(view.amount)}. wallet {chips(bal_after)}", view=view)
             return
         view.revealed.add(self.idx)
         self.label = "💎"
@@ -3778,7 +3861,7 @@ class MinesTile(discord.ui.Button):
                 save(econ, econ_file_for(view.guild))
                 bal_after = a["bal"]
             await interaction.response.edit_message(
-                content=f"cleared the whole board! {view.multiplier:.2f}x - won {chips(payout - view.amount)}. bal {chips(bal_after)}",
+                content=f"💎 you cleared the whole damn board. {view.multiplier:.2f}x, +{chips(payout - view.amount)}. wallet {chips(bal_after)}",
                 view=view,
             )
             return
@@ -3787,12 +3870,12 @@ class MinesTile(discord.ui.Button):
 
 class MinesCashout(discord.ui.Button):
     def __init__(self):
-        super().__init__(style=discord.ButtonStyle.primary, label="Cash Out", row=4)
+        super().__init__(style=discord.ButtonStyle.primary, label="Get out", row=4)
 
     async def callback(self, interaction):
         view: MinesGame = self.view
         if interaction.user.id != view.author.id:
-            await interaction.response.send_message("not your game", ephemeral=True)
+            await interaction.response.send_message("get your own board", ephemeral=True)
             return
         if view.over or not view.revealed:
             await interaction.response.defer()
@@ -3808,7 +3891,7 @@ class MinesCashout(discord.ui.Button):
             save(econ, econ_file_for(view.guild))
             bal_after = a["bal"]
         await interaction.response.edit_message(
-            content=f"cashed out at {view.multiplier:.2f}x - won {chips(payout - view.amount)}. bal {chips(bal_after)}",
+            content=f"🏃 got out at {view.multiplier:.2f}x with all your limbs. +{chips(payout - view.amount)}. wallet {chips(bal_after)}",
             view=view,
         )
 
@@ -3830,10 +3913,10 @@ class MinesGame(discord.ui.View):
         self.add_item(self.cashout_btn)
 
     def update_cashout_label(self):
-        self.cashout_btn.label = f"Cash Out ({self.multiplier:.2f}x)"
+        self.cashout_btn.label = f"Get out ({self.multiplier:.2f}x)"
 
     def show(self):
-        return f"bet {chips(self.amount)} | {self.mine_count} mines | multiplier {self.multiplier:.2f}x\npick a tile or cash out"
+        return f"💣 {self.mine_count} mines · {chips(self.amount)} riding · {self.multiplier:.2f}x\nstep carefully"
 
     async def on_timeout(self):
         # a mines board can sit open up to 120s - the longest window of any
@@ -3848,28 +3931,28 @@ class MinesGame(discord.ui.View):
             c.disabled = True
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(content=self.show() + "\n\n⏱️ timed out, board closed - nothing was wagered.", view=self)
+                await self.message.edit(content=self.show() + "\n\n⏱️ you froze in the minefield. board closed, nothing was bet.", view=self)
 
 
 async def do_mines(ctx, amount, mine_count):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     if mine_count < 1 or mine_count > MINES_TOTAL - 1:
-        await reply(ctx, content=f"mines has to be 1-{MINES_TOTAL - 1}", ephemeral=True)
+        await reply(ctx, content=f"pick 1 to {MINES_TOTAL - 1} mines", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     view = MinesGame(ctx.author, space, amount, mine_count)
     await reply(ctx, content=view.show(), view=view)
 
 
-@bot.slash_command(name="mines", description="pick safe tiles, avoid mines, cash out anytime")
-async def mines(ctx, amount: Option(str, "bet (or 'all')"), mine_count: Option(int, "how many mines (1-19)", min_value=1, max_value=MINES_TOTAL - 1) = 5):
+@bot.slash_command(name="mines", description="walk a minefield for money. bail whenever")
+async def mines(ctx, amount: Option(str, "bet (or 'all')"), mine_count: Option(int, "how many mines (1-19), more = bigger payout", min_value=1, max_value=MINES_TOTAL - 1) = 5):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
         return
@@ -3890,12 +3973,12 @@ WHEEL_SEGMENTS = [(0, 30), (0.5, 22), (1, 20), (1.5, 14), (2, 8), (3, 4), (5, 1.
 async def do_wheel(ctx, amount):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     mult = random.choices([s[0] for s in WHEEL_SEGMENTS], weights=[s[1] for s in WHEEL_SEGMENTS], k=1)[0]
     payout = int(amount * mult)
@@ -3904,10 +3987,11 @@ async def do_wheel(ctx, amount):
     net = payout - amount
     check_bet_badges(a, space.name, amount, bal_before, net)
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"🎡 landed on **{mult}x** - {'won' if net >= 0 else 'lost'} {chips(abs(net))}. bal {chips(a['bal'])}")
+    flavor = "🎉 the big wedge!" if mult >= 5 else "the wheel giveth" if net > 0 else "break even. thrilling" if net == 0 else "the wheel taketh"
+    await reply(ctx, content=f"🎡 **{mult}x**. {flavor}. {'+' if net >= 0 else '-'}{chips(abs(net))}, wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="wheel", description="spin the wheel, multiplier ranges from 0x to 10x")
+@bot.slash_command(name="wheel", description="spin for 0x to 10x. mostly 0x, let's be honest")
 async def wheel(ctx, amount: Option(str, "bet (or 'all')")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -3952,16 +4036,16 @@ def parse_keno_picks(raw):
 async def do_keno(ctx, amount, raw_numbers):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     picks = parse_keno_picks(raw_numbers)
     if not picks:
-        await reply(ctx, content=f"pick 1-5 unique numbers between 1 and {KENO_RANGE}, space separated - e.g. `4 15 22`", ephemeral=True)
+        await reply(ctx, content=f"1 to 5 different numbers from 1-{KENO_RANGE}, with spaces. like `4 15 22`", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     drawn = random.sample(range(1, KENO_RANGE + 1), KENO_DRAWN)
     matched = sorted(set(picks) & set(drawn))
@@ -3973,12 +4057,12 @@ async def do_keno(ctx, amount, raw_numbers):
     check_bet_badges(a, space.name, amount, bal_before, net)
     save(econ, econ_file_for(space))
     drawn_disp = ", ".join(str(n) for n in sorted(drawn))
-    match_note = f"matched {len(matched)}/{len(picks)}" + (f" ({', '.join(str(m) for m in matched)})" if matched else "")
-    await reply(ctx, content=f"drawn: {drawn_disp}\n{match_note} - {'won' if net >= 0 else 'lost'} {chips(abs(net))}. bal {chips(a['bal'])}")
+    match_note = f"you hit {len(matched)}/{len(picks)}" + (f" ({', '.join(str(m) for m in matched)})" if matched else ". not one")
+    await reply(ctx, content=f"🔢 balls: {drawn_disp}\n{match_note}. {'+' if net >= 0 else '-'}{chips(abs(net))}, wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="keno", description="pick 1-5 numbers (1-40), match the draw for a payout")
-async def keno(ctx, amount: Option(str, "bet (or 'all')"), numbers: Option(str, "your picks, space separated e.g. '4 15 22'")):
+@bot.slash_command(name="keno", description="the bingo hall's sad cousin. pick 1-5 numbers from 1-40")
+async def keno(ctx, amount: Option(str, "bet (or 'all')"), numbers: Option(str, "your numbers with spaces, like 4 15 22")):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
         return
@@ -3996,16 +4080,16 @@ async def keno_cmd(ctx, amount: Amount, *, numbers: str):
 async def do_baccarat(ctx, amount, choice):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     choice = choice.lower().strip()
     if choice not in ("player", "banker", "tie"):
-        await reply(ctx, content="bet player, banker, or tie", ephemeral=True)
+        await reply(ctx, content="player, banker or tie. that's the whole game", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     r = random.random()
     outcome = "banker" if r < 0.4586 else ("player" if r < 0.9048 else "tie")
@@ -4015,29 +4099,29 @@ async def do_baccarat(ctx, amount, choice):
         payout = amount * 9  # 8:1 plus stake back
         a["bal"] += payout - amount
         net = payout - amount
-        msg = f"tie! 8:1 payout, won {chips(net)}"
+        msg = f"🤯 called the tie. 8 to 1, +{chips(net)}. nobody does that"
     elif outcome == "tie":
-        msg = f"tie - your {choice} bet pushes, nothing won or lost"
+        msg = f"tie. your {choice} bet pushes, nothing happens"
     elif outcome == choice == "banker":
         won = int(amount * 0.95)  # 5% commission, standard baccarat house rule
         a["bal"] += won
         net = won
-        msg = f"banker wins, you called it - won {chips(won)} (5% house commission)"
+        msg = f"banker takes it, so do you. +{chips(won)} after the house skims its 5%"
     elif outcome == choice == "player":
         a["bal"] += amount
         net = amount
-        msg = f"player wins, you called it - won {chips(amount)}"
+        msg = f"player takes it, nice read. +{chips(amount)}"
     else:
         a["bal"] -= amount
         net = -amount
-        msg = f"{outcome} wins, not what you bet - lost {chips(amount)}"
+        msg = f"{outcome} wins. wrong side, -{chips(amount)}"
     if net != 0:
         check_bet_badges(a, space.name, amount, bal_before, net)
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"{msg}. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"🎴 {msg}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="baccarat", description="bet on player, banker, or tie")
+@bot.slash_command(name="baccarat", description="the James Bond game, minus the tux. player, banker or tie")
 async def baccarat(ctx, amount: Option(str, "bet (or 'all')"), choice: Option(str, "pick one", choices=["player", "banker", "tie"])):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -4057,40 +4141,40 @@ RPS_BEATS = {"rock": "scissors", "paper": "rock", "scissors": "paper"}
 async def do_rps(ctx, amount, choice):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     choice = choice.lower().strip()
     if choice not in RPS_BEATS:
-        await reply(ctx, content="pick rock, paper, or scissors", ephemeral=True)
+        await reply(ctx, content="rock, paper or scissors. you've played this before", ephemeral=True)
         return
     async with store.locked(econ_file_for(space)):
         econ = loadEcon(econ_file_for(space))
         a = acct(econ, space, ctx.author)
         if amount <= 0 or amount > a["bal"]:
-            await reply(ctx, content="bad bet amount", ephemeral=True)
+            await reply(ctx, content=broke(), ephemeral=True)
             return
         house = random.choice(list(RPS_BEATS.keys()))
         bal_before = a["bal"]
         if house == choice:
-            msg = f"house also threw {house} - push, bet returned"
+            msg = f"the house threw {house} too. push, try again"
             net = 0
         elif RPS_BEATS[choice] == house:
             won = await take_tax(space, int(amount * RPS_WIN_MULT))
             a["bal"] += won
-            msg = f"you threw {choice}, house threw {house} - you win! +{chips(won)}"
+            msg = f"your {choice} beats {house}. +{chips(won)}"
             net = won
         else:
             a["bal"] -= amount
-            msg = f"you threw {choice}, house threw {house} - you lose, -{chips(amount)}"
+            msg = f"{house} beats your {choice}. -{chips(amount)}, the house is smug about it"
             net = -amount
         if net != 0:
             check_bet_badges(a, space.name, amount, bal_before, net)
         save(econ, econ_file_for(space))
         bal_after = a["bal"]
-    await reply(ctx, content=f"{msg}. bal {chips(bal_after)}")
+    await reply(ctx, content=f"✊ {msg}. wallet {chips(bal_after)}")
 
 
-@bot.slash_command(name="rps", description="rock paper scissors vs the house, ~3% house edge on the win")
+@bot.slash_command(name="rps", description="rock paper scissors for money, like a grown adult")
 async def rps(ctx, amount: Option(str, "bet (or 'all')"), choice: Option(str, "pick one", choices=["rock", "paper", "scissors"])):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
@@ -4113,15 +4197,15 @@ LADDER_SURVIVE_CHANCE = 0.47  # < 50% so 2x-per-rung still favors the house
 async def do_ladder(ctx, amount, rungs):
     space = get_space(ctx)
     if is_banned(ctx.author, space):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     if rungs < 1 or rungs > 6:
-        await reply(ctx, content="pick 1-6 rungs", ephemeral=True)
+        await reply(ctx, content="1 to 6 rungs. it's a ladder, not a skyscraper", ephemeral=True)
         return
     econ = loadEcon(econ_file_for(space))
     a = acct(econ, space, ctx.author)
     if amount <= 0 or amount > a["bal"]:
-        await reply(ctx, content="bad bet amount", ephemeral=True)
+        await reply(ctx, content=broke(), ephemeral=True)
         return
     cleared = 0
     for _ in range(rungs):
@@ -4134,18 +4218,18 @@ async def do_ladder(ctx, amount, rungs):
         payout = amount * (2 ** rungs)
         a["bal"] += payout - amount
         net = payout - amount
-        msg = f"climbed all {rungs} rungs! {2 ** rungs}x payout, won {chips(net)}"
+        msg = f"🪜 made it up all {rungs} rungs without dying. {2 ** rungs}x, +{chips(net)}"
     else:
         a["bal"] -= amount
         net = -amount
-        msg = f"fell at rung {cleared + 1}/{rungs} - lost {chips(amount)}"
+        msg = f"🪜 slipped on rung {cleared + 1} of {rungs} and ate pavement. -{chips(amount)}"
     check_bet_badges(a, space.name, amount, bal_before, net)
     save(econ, econ_file_for(space))
-    await reply(ctx, content=f"{msg}. bal {chips(a['bal'])}")
+    await reply(ctx, content=f"{msg}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="ladder", description="pick 1-6 rungs, each one doubles your bet, miss one and lose it all")
-async def ladder(ctx, amount: Option(str, "bet (or 'all')"), rungs: Option(int, "how many rungs to attempt (1-6)", min_value=1, max_value=6)):
+@bot.slash_command(name="ladder", description="every rung doubles it, one slip and you lose it all")
+async def ladder(ctx, amount: Option(str, "bet (or 'all')"), rungs: Option(int, "how high you're going (1-6)", min_value=1, max_value=6)):
     amount = await parse_slash_amount(ctx, amount)
     if amount is None:
         return
@@ -4168,7 +4252,7 @@ LOTTERY_PERIOD = 86400  # 24h
 
 async def do_lottery_status(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     g = get_guild_cfg(loadCfg(), ctx.guild)
     lot = g["lottery"]
@@ -4177,14 +4261,14 @@ async def do_lottery_status(ctx):
     left = LOTTERY_PERIOD - (time.time() - lot["period_start"])
     h = max(0, int(left / 3600))
     await reply(ctx, content=(
-        f"🎟️ pot: {chips(lot['pot'])}\n"
-        f"tickets sold: {total_tickets} (yours: {yours})\n"
-        f"ticket price: {chips(LOTTERY_TICKET_PRICE)} each - `/buyticket <count>`\n"
-        f"next draw in ~{h}h"
+        f"🎟️ the pot: {chips(lot['pot'])}\n"
+        f"{total_tickets} tickets in the drum, {yours} of them yours\n"
+        f"{chips(LOTTERY_TICKET_PRICE)} a ticket, `/buyticket <count>`\n"
+        f"drawing in about {h}h. a tax on people who can't do math"
     ))
 
 
-@bot.slash_command(name="lottery", description="see the current lottery pot and how many tickets are in")
+@bot.slash_command(name="lottery", description="how big the lottery pot is and how screwed your odds are")
 async def lottery(ctx):
     await do_lottery_status(ctx)
 
@@ -4196,19 +4280,19 @@ async def lottery_cmd(ctx):
 
 async def do_buyticket(ctx, count):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     if is_banned(ctx.author, ctx.guild):
-        await reply(ctx, content="you're banned from gambling here", ephemeral=True)
+        await reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         return
     if count < 1:
-        await reply(ctx, content="buy at least 1 ticket", ephemeral=True)
+        await reply(ctx, content="zero tickets? bold strategy", ephemeral=True)
         return
     cost = count * LOTTERY_TICKET_PRICE
     econ = loadEcon()
     a = acct(econ, ctx.guild, ctx.author)
     if cost > a["bal"]:
-        await reply(ctx, content=f"{count} tickets costs {chips(cost)}, you don't have that", ephemeral=True)
+        await reply(ctx, content=f"{count} tickets is {chips(cost)}. you're short. that's how they get you", ephemeral=True)
         return
     a["bal"] -= cost
     save(econ)
@@ -4219,11 +4303,11 @@ async def do_buyticket(ctx, count):
     uid = str(ctx.author.id)
     lot["tickets"][uid] = lot["tickets"].get(uid, 0) + count
     saveCfg(all_cfg)
-    log_event(ctx.guild.name, f"{ctx.author.display_name} bought {count} lottery ticket(s)")
-    await reply(ctx, content=f"bought {count} ticket(s) for {chips(cost)}. pot is now {chips(lot['pot'])}. bal {chips(a['bal'])}")
+    log_event(ctx.guild.name, f"{ctx.author.display_name} bought {count} lottery ticket{'s' if count != 1 else ''}")
+    await reply(ctx, content=f"🎟️ {count} ticket{'s' if count != 1 else ''} in the drum for {chips(cost)}. pot's at {chips(lot['pot'])}. wallet {chips(a['bal'])}")
 
 
-@bot.slash_command(name="buyticket", description="buy lottery tickets, more tickets = better odds")
+@bot.slash_command(name="buyticket", description="buy lottery tickets. more tickets, slightly less terrible odds")
 async def buyticket(ctx, count: Option(int, "how many", min_value=1)):
     await do_buyticket(ctx, count)
 
@@ -4256,13 +4340,13 @@ async def lottery_draw_loop():
                 a = acct(econ, guild, member)
                 a["bal"] += lot["pot"]
                 save(econ)
-                log_event(guild.name, f"{member.display_name} won the {chips(lot['pot'])} lottery ({tickets[winner_id]} ticket(s) in)")
+                log_event(guild.name, f"{member.display_name} won the {chips(lot['pot'])} lottery with {tickets[winner_id]} ticket{'s' if tickets[winner_id] != 1 else ''}")
                 channel_id = g.get("announce_channel")
                 if channel_id:
                     channel = guild.get_channel(channel_id)
                     if channel:
                         try:
-                            await channel.send(f"🎟️ **lottery drawn!** {member.mention} won {chips(lot['pot'])}!")
+                            await channel.send(f"🎟️ **the lottery's been drawn.** {member.mention} just took home {chips(lot['pot'])}. everyone else, thanks for funding it")
                         except discord.Forbidden:
                             pass
         g["lottery"] = {"pot": 0, "tickets": {}, "period_start": time.time()}
@@ -4288,11 +4372,11 @@ class ManagerPicker(discord.ui.View):
 
     async def interaction_check(self, i):
         if i.user.id != self.author.id:
-            await i.response.send_message("this menu isnt for you", ephemeral=True)
+            await i.response.send_message("not your menu, hands off", ephemeral=True)
             return False
         return True
 
-    @discord.ui.select(select_type=discord.ComponentType.user_select, placeholder="pick a user as casino manager")
+    @discord.ui.select(select_type=discord.ComponentType.user_select, placeholder="pick someone to run the floor")
     async def pick_user(self, select, interaction):
         all_cfg = loadCfg()
         g = get_guild_cfg(all_cfg, interaction.guild)
@@ -4300,18 +4384,18 @@ class ManagerPicker(discord.ui.View):
         if picked.id not in g["managers"]:
             g["managers"].append(picked.id)
         saveCfg(all_cfg)
-        log_event(interaction.guild.name, f"{picked.display_name} was made a casino manager")
-        await interaction.response.edit_message(content=f"{picked.mention} is now a casino manager", view=None)
+        log_event(interaction.guild.name, f"{picked.display_name} got promoted to pit boss")
+        await interaction.response.edit_message(content=f"{picked.mention} is a pit boss now. god help us", view=None)
 
-    @discord.ui.select(select_type=discord.ComponentType.role_select, placeholder="or pick an existing role instead")
+    @discord.ui.select(select_type=discord.ComponentType.role_select, placeholder="or give it to a whole role")
     async def pick_role(self, select, interaction):
         all_cfg = loadCfg()
         g = get_guild_cfg(all_cfg, interaction.guild)
         picked = select.values[0]
         g["manager_role"] = picked.id
         saveCfg(all_cfg)
-        log_event(interaction.guild.name, f"role '{picked.name}' was made a casino manager role")
-        await interaction.response.edit_message(content=f"anyone with {picked.mention} is now a casino manager", view=None)
+        log_event(interaction.guild.name, f"everyone with '{picked.name}' is a pit boss now")
+        await interaction.response.edit_message(content=f"everyone with {picked.mention} runs the floor now", view=None)
 
     @discord.ui.button(label="Create 'Casino Staff' Role", style=discord.ButtonStyle.success)
     async def create_role(self, b, interaction):
@@ -4321,7 +4405,7 @@ class ManagerPicker(discord.ui.View):
                 name="Casino Staff", color=discord.Color.gold(), reason="casino bot setup"
             )
         except discord.Forbidden:
-            await interaction.response.send_message("i don't have permission to create roles here - give me Manage Roles", ephemeral=True)
+            await interaction.response.send_message("I can't make roles. give me Manage Roles and try again", ephemeral=True)
             return
         all_cfg = loadCfg()
         g = get_guild_cfg(all_cfg, interaction.guild)
@@ -4329,39 +4413,39 @@ class ManagerPicker(discord.ui.View):
         saveCfg(all_cfg)
         log_event(interaction.guild.name, f"'Casino Staff' role {'reused' if existing else 'created'} and set as the manager role")
         await interaction.response.edit_message(
-            content=f"{'found and reused' if existing else 'created'} {role.mention} - assign it to whoever should manage the casino",
+            content=f"{'found' if existing else 'made'} {role.mention}. hand it to whoever you trust with the money",
             view=None,
         )
 
 
-@bot.slash_command(name="setmanager", description="owner only - pick who manages the casino")
+@bot.slash_command(name="setmanager", description="owner: pick who runs the floor")
 async def setmanager(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_owner(ctx.author, ctx.guild):
-        await reply(ctx, content="only the server owner can set casino managers", ephemeral=True)
+        await reply(ctx, content="only the owner hands out the keys", ephemeral=True)
         return
-    await ctx.respond("pick a user, pick a role, or create a dedicated 'Casino Staff' role:", view=ManagerPicker(ctx.author))
+    await ctx.respond("who's running the floor? pick a person, a role, or let me make a Casino Staff role:", view=ManagerPicker(ctx.author))
 
 
 @bot.command(name="setmanager")
 async def setmanager_cmd(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_owner(ctx.author, ctx.guild):
-        await reply(ctx, content="only the server owner can set casino managers", ephemeral=True)
+        await reply(ctx, content="only the owner hands out the keys", ephemeral=True)
         return
-    await ctx.send("pick a user, pick a role, or create a dedicated 'Casino Staff' role:", view=ManagerPicker(ctx.author))
+    await ctx.send("who's running the floor? pick a person, a role, or let me make a Casino Staff role:", view=ManagerPicker(ctx.author))
 
 
 async def do_testmode(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature - it needs a shared server to make sense", ephemeral=True)
+        await reply(ctx, content="that only works in the server, you need someone to do it to", ephemeral=True)
         return
     if not is_owner(ctx.author, ctx.guild):
-        await reply(ctx, content="only the server owner can toggle testmode", ephemeral=True)
+        await reply(ctx, content="testmode is the owner's toy", ephemeral=True)
         return
     async with store.locked(cfgschema.CFG_FILE):
         all_cfg = loadCfg()
@@ -4370,8 +4454,8 @@ async def do_testmode(ctx):
         saveCfg(all_cfg)
         new_state = gcfg["testmode"]
     state = "ON" if new_state else "off"
-    log_event(ctx.guild.name, f"{ctx.author.display_name} turned testmode {state} - while on, the owner's own game bets always win (for checking payouts/embeds), everyone else stays normal random")
-    await reply(ctx, content=f"testmode is now **{state}** - while on, your own coinflip/dice/slots/roulette/war bets always win so you can sanity-check payouts. everyone else's games are untouched.")
+    log_event(ctx.guild.name, f"{ctx.author.display_name} turned testmode {state}. the owner's own bets always win while it's on, everyone else plays fair")
+    await reply(ctx, content=f"testmode **{state}**. while it's on your own coinflip, dice, slots, roulette and war bets always win so you can check payouts. everyone else still gets fleeced fair and square.")
 
 
 @bot.command(name="testmode")
@@ -4381,22 +4465,22 @@ async def testmode_cmd(ctx):
 
 async def do_setprefix(ctx, prefix):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     if len(prefix) > 3:
-        await reply(ctx, content="keep it short, like ! ? or .", ephemeral=True)
+        await reply(ctx, content="3 characters max. like ! or ? or .", ephemeral=True)
         return
     all_cfg = loadCfg()
     g = get_guild_cfg(all_cfg, ctx.guild)
     g["prefix"] = prefix
     saveCfg(all_cfg)
-    await reply(ctx, content=f"prefix set to `{prefix}` (slash commands work no matter what this is set to)")
+    await reply(ctx, content=f"prefix is `{prefix}` now. slash commands don't care either way")
 
 
-@bot.slash_command(name="setprefix", description="manager - change the text command prefix")
+@bot.slash_command(name="setprefix", description="staff: change the ! prefix")
 async def setprefix(ctx, prefix: Option(str, "like ! ? or .")):
     await do_setprefix(ctx, prefix)
 
@@ -4408,10 +4492,10 @@ async def setprefix_cmd(ctx, prefix: str):
 
 async def do_addchips(ctx, user, amount):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     async with store.locked(econ_file):
         econ = loadEcon()
@@ -4420,10 +4504,10 @@ async def do_addchips(ctx, user, amount):
         save(econ)
         new_bal = a["bal"]
     log_event(ctx.guild.name, f"{ctx.author.display_name} gave {user.display_name} {chips(amount)}")
-    await reply(ctx, content=f"gave {user.mention} {chips(amount)}, new bal {chips(new_bal)}")
+    await reply(ctx, content=f"printed {chips(amount)} for {user.mention}. wallet's at {chips(new_bal)}")
 
 
-@bot.slash_command(name="addchips", description="manager - add chips to someone")
+@bot.slash_command(name="addchips", description="staff: print chips for someone")
 async def addchips(ctx, user: Option(discord.Member, "who"), amount: Option(int, "how much", min_value=1)):
     await do_addchips(ctx, user, amount)
 
@@ -4435,10 +4519,10 @@ async def addchips_cmd(ctx, user: discord.Member, amount: Amount):
 
 async def do_removechips(ctx, user, amount):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     async with store.locked(econ_file):
         econ = loadEcon()
@@ -4447,10 +4531,10 @@ async def do_removechips(ctx, user, amount):
         save(econ)
         new_bal = a["bal"]
     log_event(ctx.guild.name, f"{ctx.author.display_name} took {chips(amount)} from {user.display_name}")
-    await reply(ctx, content=f"took {chips(amount)} from {user.mention}, new bal {chips(new_bal)}")
+    await reply(ctx, content=f"the house took {chips(amount)} off {user.mention}. wallet's at {chips(new_bal)}")
 
 
-@bot.slash_command(name="removechips", description="manager - take chips from someone")
+@bot.slash_command(name="removechips", description="staff: take chips off someone")
 async def removechips(ctx, user: Option(discord.Member, "who"), amount: Option(int, "how much", min_value=1)):
     await do_removechips(ctx, user, amount)
 
@@ -4462,27 +4546,27 @@ async def removechips_cmd(ctx, user: discord.Member, amount: Amount):
 
 async def do_ban(ctx, user, banned):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     all_cfg = loadCfg()
     g = get_guild_cfg(all_cfg, ctx.guild)
     if banned:
         if user.id not in g["banned"]:
             g["banned"].append(user.id)
-        msg = f"{user.mention} is banned from gambling here"
+        msg = f"🚫 {user.mention} is 86'd from the tables"
     else:
         if user.id in g["banned"]:
             g["banned"].remove(user.id)
-        msg = f"{user.mention} can gamble again"
+        msg = f"{user.mention} is allowed back in. don't make us regret it"
     saveCfg(all_cfg)
     log_event(ctx.guild.name, f"{ctx.author.display_name} {'banned' if banned else 'unbanned'} {user.display_name} from gambling")
     await reply(ctx, content=msg)
 
 
-@bot.slash_command(name="banuser", description="manager - block someone from the games")
+@bot.slash_command(name="banuser", description="staff: 86 someone from the games")
 async def banuser(ctx, user: Option(discord.Member, "who")):
     await do_ban(ctx, user, True)
 
@@ -4492,7 +4576,7 @@ async def banuser_cmd(ctx, user: discord.Member):
     await do_ban(ctx, user, True)
 
 
-@bot.slash_command(name="unbanuser", description="manager - let someone gamble again")
+@bot.slash_command(name="unbanuser", description="staff: let someone back in")
 async def unbanuser(ctx, user: Option(discord.Member, "who")):
     await do_ban(ctx, user, False)
 
@@ -4504,17 +4588,17 @@ async def unbanuser_cmd(ctx, user: discord.Member):
 
 async def do_reset(ctx, target):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     econ = loadEcon()
     g = ensure_guild(econ, ctx.guild)
     g["users"][str(target.id)] = new_acct(target.display_name)
     save(econ)
     log_event(ctx.guild.name, f"{ctx.author.display_name} reset {target.display_name}'s account")
-    await reply(ctx, content=f"reset {target.mention} to {chips(starting_bal)}")
+    await reply(ctx, content=f"wiped {target.mention} back to {chips(starting_bal)} and a dream")
 
 
 class ResetAllConfirm(discord.ui.View):
@@ -4531,7 +4615,7 @@ class ResetAllConfirm(discord.ui.View):
 
     async def interaction_check(self, i):
         if i.user.id != self.author.id:
-            await i.response.send_message("only the person who ran this can confirm it", ephemeral=True)
+            await i.response.send_message("not your button. seriously, don't touch this one", ephemeral=True)
             return False
         return True
 
@@ -4540,9 +4624,9 @@ class ResetAllConfirm(discord.ui.View):
             c.disabled = True
         if self.message:
             with contextlib.suppress(discord.HTTPException):
-                await self.message.edit(content="reset-everyone confirmation expired, nothing was touched.", view=self)
+                await self.message.edit(content="you hesitated. nothing got wiped.", view=self)
 
-    @discord.ui.button(label="Yes, wipe everyone", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="Nuke it", style=discord.ButtonStyle.danger)
     async def confirm(self, b, i):
         async with store.locked(econ_file_for(self.guild)):
             econ = loadEcon(econ_file_for(self.guild))
@@ -4553,44 +4637,44 @@ class ResetAllConfirm(discord.ui.View):
         for c in self.children:
             c.disabled = True
         log_event(self.guild.name, f"{self.author.display_name} reset EVERYONE's account ({self.count} players)")
-        await i.response.edit_message(content=f"done - all {self.count} accounts reset to {chips(starting_bal)}.", view=self)
+        await i.response.edit_message(content=f"☢️ done. all {self.count} accounts are back to {chips(starting_bal)}. economy's a blank slate.", view=self)
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
     async def cancel(self, b, i):
         for c in self.children:
             c.disabled = True
-        await i.response.edit_message(content="cancelled, nothing was touched.", view=self)
+        await i.response.edit_message(content="called it off. nothing got wiped.", view=self)
 
 
 async def do_reset_all(ctx):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     import perms
     if perms.tier_of(ctx.author) < 9:
-        await reply(ctx, content="only the server owner can wipe everyone", ephemeral=True)
+        await reply(ctx, content="only the owner gets the nuke codes", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     econ = loadEcon()
     g = ensure_guild(econ, ctx.guild)
     count = len(g.get("users", {}))
     if count == 0:
-        await reply(ctx, content="nobody's got an account here yet - nothing to reset", ephemeral=True)
+        await reply(ctx, content="there's nobody to wipe. nobody's played yet", ephemeral=True)
         return
     view = ResetAllConfirm(ctx.author, ctx.guild, count)
     await reply(
         ctx,
-        content=(f"⚠️ this wipes **every single account** in this server ({count} players) back to a fresh "
-                 f"{chips(starting_bal)} start - inventory, streaks, rebirths, everything. can't be undone. sure?"),
+        content=(f"☢️ this wipes **every account in the server** ({count} players) back to "
+                 f"{chips(starting_bal)}. stash, streaks, rebirths, all of it. no undo. you sure?"),
         view=view,
     )
 
 
-@bot.slash_command(name="reset", description="manager - reset someone's account (or everyone's)")
+@bot.slash_command(name="reset", description="staff: wipe someone's account (or everyone's)")
 async def reset(ctx, user: Option(discord.Member, "who", required=False) = None,
-                 everyone: Option(bool, "reset EVERYONE's account instead - ignores 'user'", required=False) = False):
+                 everyone: Option(bool, "wipe EVERYONE instead, ignores user", required=False) = False):
     if everyone:
         await do_reset_all(ctx)
         return
@@ -4609,7 +4693,7 @@ async def reset_cmd(ctx, user: str = None):
     try:
         member = await commands.MemberConverter().convert(ctx, user)
     except commands.MemberNotFound:
-        await reply(ctx, content=f"couldn't find anyone called `{user}`", ephemeral=True)
+        await reply(ctx, content=f"nobody here goes by `{user}`", ephemeral=True)
         return
     await do_reset(ctx, member)
 
@@ -4620,10 +4704,10 @@ async def do_setbalance(ctx, target, wallet, bank):
     which wipes the whole profile back to a fresh account. Built for fixing
     balances after an exploit/bug rather than for routine moderation."""
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     async with store.locked(econ_file_for(ctx.guild)):
         econ = loadEcon(econ_file_for(ctx.guild))
@@ -4637,15 +4721,15 @@ async def do_setbalance(ctx, target, wallet, bank):
     log_event(ctx.guild.name,
               f"{ctx.author.display_name} set {target.display_name}'s balance: "
               f"wallet {before_bal}->{a['bal']}, bank {before_bank}->{a['bank']}")
-    await reply(ctx, content=f"{target.mention} is now at {chips(a['bal'])} wallet / {chips(a['bank'])} bank")
+    await reply(ctx, content=f"{target.mention}'s books now say {chips(a['bal'])} wallet, {chips(a['bank'])} bank")
 
 
-@bot.slash_command(name="setbalance", description="manager - directly set someone's wallet/bank amount")
+@bot.slash_command(name="setbalance", description="staff: cook someone's books")
 async def setbalance(ctx, user: Option(discord.Member, "who"),
                       wallet: Option(int, "new wallet amount", required=False, min_value=0) = None,
                       bank: Option(int, "new bank amount", required=False, min_value=0) = None):
     if wallet is None and bank is None:
-        await reply(ctx, content="give me at least a wallet or bank amount to set", ephemeral=True)
+        await reply(ctx, content="set what? give me a wallet or bank number", ephemeral=True)
         return
     await do_setbalance(ctx, user, wallet, bank)
 
@@ -4658,24 +4742,24 @@ async def setbalance_cmd(ctx, user: discord.Member, field: str, amount: Amount):
     elif field == "bank":
         await do_setbalance(ctx, user, None, amount)
     else:
-        await reply(ctx, content="say `wallet` or `bank` - e.g. `!setbalance @user wallet 1000`", ephemeral=True)
+        await reply(ctx, content="`wallet` or `bank`. like `!setbalance @user wallet 1000`", ephemeral=True)
 
 
 async def do_setannounce(ctx, channel):
     if not need_guild(ctx):
-        await reply(ctx, content="this is a server-only feature", ephemeral=True)
+        await reply(ctx, content="that only works in the server", ephemeral=True)
         return
     if not is_manager(ctx.author, ctx.guild):
-        await reply(ctx, content="managers only", ephemeral=True)
+        await reply(ctx, content="pit bosses only", ephemeral=True)
         return
     all_cfg = loadCfg()
     g = get_guild_cfg(all_cfg, ctx.guild)
     g["announce_channel"] = channel.id
     saveCfg(all_cfg)
-    await reply(ctx, content=f"weekly tournament results will post in {channel.mention}")
+    await reply(ctx, content=f"weekly results and lottery draws go in {channel.mention} now")
 
 
-@bot.slash_command(name="setannounce", description="manager - set where weekly tournament results post")
+@bot.slash_command(name="setannounce", description="staff: where weekly results and lottery draws get posted")
 async def setannounce(ctx, channel: Option(discord.TextChannel, "channel")):
     await do_setannounce(ctx, channel)
 
@@ -4694,17 +4778,17 @@ async def do_stats(ctx, who):
     g = get_guild_cfg(loadCfg(), space)
     plays_this_week = g.get("week", {}).get("activity", {}).get(str(who.id), 0)
     desc = (
-        f"balance: {chips(a['bal'])}\n"
+        f"wallet: {chips(a['bal'])}\n"
         f"bank: {chips(a.get('bank', 0))}\n"
-        f"daily streak: {a.get('daily_streak', 0)} days\n"
+        f"/daily streak: {a.get('daily_streak', 0)} days\n"
         f"win streak: {a.get('win_streak', 0)}\n"
         f"badges: {len(a.get('badges', []))}\n"
-        f"games played this week: {plays_this_week}"
+        f"bets this week: {plays_this_week}" + (" (seek help)" if plays_this_week >= 200 else "")
     )
-    await reply(ctx, embed=discord.Embed(title=f"{who.display_name}'s stats", description=desc, color=discord.Color.blurple()))
+    await reply(ctx, embed=discord.Embed(title=f"📊 {who.display_name}'s rap sheet", description=desc, color=discord.Color.blurple()))
 
 
-@bot.slash_command(name="stats", description="see your (or someone's) casino stats")
+@bot.slash_command(name="stats", description="someone's gambling rap sheet")
 async def stats(ctx, user: Option(discord.Member, "who", required=False) = None):
     await do_stats(ctx, user or ctx.author)
 
@@ -4722,22 +4806,22 @@ async def stats_cmd(ctx, user: discord.Member = None):
 @bot.event
 async def on_application_command_error(ctx, error):
     if isinstance(error, commands.MissingPermissions):
-        await ctx.respond("admin only, nice try", ephemeral=True)
+        await ctx.respond("admins only. nice try though", ephemeral=True)
         return
     if isinstance(error, GameChannelLocked) or type(error).__name__ == "Denied":
         return  # already told them which channel to use - nothing more to say
     if isinstance(error, commands.CommandOnCooldown):
-        await ctx.respond(f"slow down - try that again in {round(error.retry_after)}s", ephemeral=True)
+        await ctx.respond(f"easy, tiger. {round(error.retry_after)}s", ephemeral=True)
         return
     if isinstance(error, commands.NoPrivateMessage):
-        await ctx.respond("that only works in a server, not here", ephemeral=True)
+        await ctx.respond("that only works in the server", ephemeral=True)
         return
     # print(error) alone only shows the one-line summary ("Command raised an
     # exception: TypeError: ...") - not WHERE it happened. Full traceback so
     # the actual bug is findable from the console instead of guessing.
     traceback.print_exception(type(error), error, error.__traceback__)
     try:
-        await ctx.respond("something went wrong on my end - try again in a bit, and let staff know if it keeps happening", ephemeral=True)
+        await ctx.respond("I broke. not your fault, probably. try again in a sec and yell at staff if it keeps happening", ephemeral=True)
     except discord.InteractionResponded:
         pass
 
@@ -4745,30 +4829,33 @@ async def on_application_command_error(ctx, error):
 @bot.event
 async def on_command_error(ctx, error):
     if isinstance(error, commands.MissingPermissions):
-        await ctx.send("admin only, nice try")
+        await ctx.send("admins only. nice try though")
         return
     if isinstance(error, GameChannelLocked) or type(error).__name__ == "Denied":
         return  # already told them which channel to use - nothing more to say
     if isinstance(error, commands.CommandNotFound):
-        await ctx.send("that command doesn't exist - try `!help` to see what I can actually do")
+        await ctx.send("that's not a command. `!help` has the real ones")
         return
     if isinstance(error, commands.CommandOnCooldown):
-        await ctx.send(f"slow down - try that again in {round(error.retry_after)}s")
+        await ctx.send(f"easy, tiger. {round(error.retry_after)}s")
         return
     if isinstance(error, commands.NoPrivateMessage):
-        await ctx.send("that only works in a server, not here")
+        await ctx.send("that only works in the server")
         return
     if isinstance(error, commands.MemberNotFound):
-        await ctx.send(f"couldn't find anyone called `{error.argument}` - try mentioning them instead")
+        await ctx.send(f"nobody here goes by `{error.argument}`. @ them instead")
         return
     if isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(f"missing something for that command - try `!help {ctx.command}` to see how it works")
+        await ctx.send(f"you left something out. `!help {ctx.command}` shows how it goes")
         return
     if isinstance(error, commands.BadArgument):
-        await ctx.send(f"that's not a valid value for that command - try `!help {ctx.command}` to see the right format")
+        if str(error) and not str(error).startswith(("Converting", "Member", "Channel", "Role")):
+            await ctx.send(str(error))
+            return
+        await ctx.send(f"that's not what it wants. `!help {ctx.command}` shows the format")
         return
     traceback.print_exception(type(error), error, error.__traceback__)
-    await ctx.send("something went wrong on my end - try again in a bit, and let staff know if it keeps happening")
+    await ctx.send("I broke. not your fault, probably. try again in a sec and yell at staff if it keeps happening")
 
 
 bot.casino.__dict__.update(

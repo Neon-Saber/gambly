@@ -249,14 +249,14 @@ def build_plan(style=DEFAULT_STYLE, sections=None, game_layout="grouped", theme=
     return plan
 
 RULES_TEXT = [
-    "be kind. no harassment, hate speech, or targeting other members.",
-    "no spam, flooding, or unsolicited advertising (self-promo goes in its channel).",
-    "keep it SFW - no NSFW, gore, or shock content anywhere.",
-    'chips are a game currency with no real-world value. no buying, selling, or trading chips for real money.',
-    'one account per person - alts used to farm chips will be wiped.',
-    "don't exploit bugs - report them in a ticket and you might get a reward.",
-    "listen to staff. if you disagree with a decision, open a ticket instead of arguing in chat.",
-    "follow Discord's Terms of Service and Community Guidelines.",
+    "roast the dealer all you want, but don't be a dick to people. no harassment, no hate speech, no dogpiling.",
+    "no spam, no flooding, no random ads. self-promo has its own channel.",
+    "keep it SFW. no porn, no gore, no shock stuff. this is a fake casino, not a crime scene.",
+    "chips are fake and worth nothing. buy, sell or trade them for real money or real stuff and you're out.",
+    "one account per person. alts farming chips get wiped, along with your dignity.",
+    "found a bug? report it in a ticket and you might get paid for it. abuse it and you'll get banned for it.",
+    "staff's call is final in chat. think they got it wrong? open a ticket, don't start a scene.",
+    "Discord's Terms of Service and Community Guidelines still apply. we didn't write them, but we enforce them.",
 ]
 
 PING_ROLES = [
@@ -313,7 +313,7 @@ ROLE_KIT = [
         {"slug": "bots", "name": "Bots", "color": 0x7289DA, "hoist": True},
     ]},
     {"key": "colors", "divider": "──── ⋆ colors ⋆ ────", "title": "Name colors", "emoji": "🎨", "self": True, "exclusive": True,
-     "blurb": "pick a color for your name - picking a new one swaps it", "roles": [
+     "blurb": "pick a name color. picking another one swaps it", "roles": [
         {"slug": "red", "name": "Red", "color": 0xFF4D4D, "emoji": "🔴"},
         {"slug": "orange", "name": "Orange", "color": 0xFF9F43, "emoji": "🟠"},
         {"slug": "yellow", "name": "Yellow", "color": 0xFFE066, "emoji": "🟡"},
@@ -344,7 +344,7 @@ ROLE_KIT = [
         {"slug": "l100", "name": "Lv 100 · Legend", "color": 0xFCC419, "at": 100},
     ]},
     {"key": "pings", "divider": "──── ⋆ pings ⋆ ────", "title": "Pings", "emoji": "🔔", "self": True,
-     "blurb": "pick what you want to get pinged for - tap again to remove", "roles": [
+     "blurb": "pick what you want pinged for. tap again to make it stop", "roles": [
         {"slug": "announce", "name": "Announcements", "color": 0xFF8787, "emoji": "📢"},
         {"slug": "giveaways", "name": "Giveaways", "color": 0xFFD43B, "emoji": "🎉"},
         {"slug": "events", "name": "Casino Events", "color": 0xB197FC, "emoji": "🎲"},

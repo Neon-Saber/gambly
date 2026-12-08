@@ -39,28 +39,39 @@ LOOT = {
         ("bear", "🐻", 900, 3, "epic"), ("unicorn", "🦄", 3_000, 0.5, "mythic"),
     ],
 }
-GATHER_VERBS = {"fish": ("🎣", "cast your line and caught"), "mine": ("⛏️", "swung your pickaxe and found"),
-                "hunt": ("🏹", "went hunting and came back with")}
+GATHER_VERBS = {"fish": ("🎣", "sat on a dock for an hour and reeled in"), "mine": ("⛏️", "went somewhere OSHA wouldn't approve and dug up"),
+                "hunt": ("🏹", "wandered into the woods in camo and came back with")}
+LOOT_LABEL = {"old boot": "someone's old boot", "seaweed": "a fistful of seaweed", "nothing but leaves": "absolutely nothing",
+              "rubble": "a sad rock", "neon crystal": "a cursed neon crystal", "golden koi": "the golden koi (it's judging you)",
+              "unicorn": "a unicorn (don't ask how)", "whale": "an entire whale"}
+GATHER_QUIPS = {"junk": ["the pawn shop gave you pity money for it", "Sal laughed, then paid you anyway", "worthless. like your 401k"],
+                "common": ["nothing special. it pays", "solid. boring, but solid", "rent money, kind of"],
+                "uncommon": ["ok, not bad", "the buyer didn't haggle, which is suspicious"],
+                "rare": ["now we're talking", "a guy in a trench coat bought it on the spot"],
+                "epic": ["holy hell", "you're gonna tell people about this one"],
+                "legendary": ["that's going on the fridge", "the local news wants an interview"],
+                "mythic": ["nobody's going to believe you", "screenshot it, nobody's going to believe you"]}
 RARITY_COLOR = {"junk": 0x777777, "common": 0xB5B5B5, "uncommon": 0x3BD671, "rare": 0x3B82F6,
                 "epic": 0xB45CFF, "legendary": 0xF5C542, "mythic": 0xFF6AD5}
 
 QUEST_POOL = [
-    {"id": "play10", "label": "play 10 casino games", "kind": "play", "goal": 10, "reward": 600},
-    {'id': 'play25', 'label': 'play 25 casino games', 'kind': 'play', 'goal': 25, 'reward': 1_500},
-    {"id": "variety4", "label": "play 4 different games", "kind": "variety", "goal": 4, "reward": 800},
-    {"id": "variety7", "label": "play 7 different games", "kind": "variety", "goal": 7, "reward": 1_600},
-    {"id": "gather5", "label": "fish, mine or hunt 5 times", "kind": "gather", "goal": 5, "reward": 700},
-    {'id': 'work3', 'label': 'use /work 3 times', 'kind': 'work', 'goal': 3, 'reward': 500},
-    {"id": "daily1", "label": "claim your /daily", "kind": "daily", "goal": 1, "reward": 250},
-    {"id": "trivia3", "label": "answer 3 trivia questions right", "kind": "trivia", "goal": 3, "reward": 900},
+    {"id": "play10", "label": "gamble 10 times. easy money, allegedly", "kind": "play", "goal": 10, "reward": 600},
+    {'id': 'play25', 'label': 'gamble 25 times. no, this isn\'t a problem', 'kind': 'play', 'goal': 25, 'reward': 1_500},
+    {"id": "variety4", "label": "lose money at 4 different games", "kind": "variety", "goal": 4, "reward": 800},
+    {"id": "variety7", "label": "try 7 different games. see the whole floor", "kind": "variety", "goal": 7, "reward": 1_600},
+    {"id": "gather5", "label": "fish, mine or hunt 5 times. touch grass, sort of", "kind": "gather", "goal": 5, "reward": 700},
+    {'id': 'work3', 'label': 'clock in 3 times with /work', 'kind': 'work', 'goal': 3, 'reward': 500},
+    {"id": "daily1", "label": "grab your /daily. bare minimum", "kind": "daily", "goal": 1, "reward": 250},
+    {"id": "trivia3", "label": "get 3 trivia questions right. prove you went to school", "kind": "trivia", "goal": 3, "reward": 900},
 ]
+QUEST_LABEL = {p["id"]: p["label"] for p in QUEST_POOL}
 
 TRIVIA = [
     ("how many sides does a hexagon have?", "6", ["5", "7", "8"]),
     ("what planet is known as the red planet?", "Mars", ["Venus", "Jupiter", "Mercury"]),
     ("what's the largest ocean on earth?", "Pacific", ["Atlantic", "Indian", "Arctic"]),
     ("how many cards are in a standard deck (no jokers)?", "52", ["48", "54", "56"]),
-    ("in roulette, what color is the 0 pocket?", "green", ["red", "black", "blue"]),
+    ("in roulette, what color is the 0 pocket? (the one that eats your money)", "green", ["red", "black", "blue"]),
     ("what's the chemical symbol for gold?", "Au", ["Ag", "Gd", "Go"]),
     ("how many players are on a soccer team on the field?", "11", ["9", "10", "12"]),
     ("what's 12 × 12?", "144", ["124", "132", "148"]),
@@ -68,7 +79,7 @@ TRIVIA = [
     ("what gas do plants absorb from the air?", "carbon dioxide", ["oxygen", "nitrogen", "helium"]),
     ("how many continents are there?", "7", ["5", "6", "8"]),
     ("what's the fastest land animal?", "cheetah", ["lion", "pronghorn", "greyhound"]),
-    ("in blackjack, what total are you trying to reach?", "21", ["20", "22", "24"]),
+    ("in blackjack, what are you trying to hit without going over?", "21", ["20", "22", "24"]),
     ("what's the smallest prime number?", "2", ["1", "3", "0"]),
     ("which instrument has 88 keys?", "piano", ["organ", "accordion", "harp"]),
     ("what's the capital of japan?", "Tokyo", ["Kyoto", "Osaka", "Seoul"]),
@@ -116,10 +127,10 @@ class QuestClaim(discord.ui.View):
     def __init__(self, cog, owner):
         super().__init__(timeout=120)
         self.cog, self.owner = cog, owner
-    @discord.ui.button(label="claim rewards", emoji="🎁", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="get paid", emoji="🎁", style=discord.ButtonStyle.success)
     async def claim(self, button, interaction):
         if interaction.user.id != self.owner.id:
-            return await interaction.response.send_message("these aren't your quests", ephemeral=True)
+            return await interaction.response.send_message("do your own chores", ephemeral=True)
         space = self.cog.kit.c.get_space(interaction) if interaction.guild is None else interaction.guild
         got = {'v': 0}
         def fn(a):
@@ -131,16 +142,16 @@ class QuestClaim(discord.ui.View):
             a['bal'] += got['v']
             return q
         q = await self.cog.kit.with_account(space, interaction.user, fn)
-        msg = f"claimed {self.cog.kit.chips(got['v'])}!" if got["v"] else "nothing finished to claim yet"
+        msg = f"paid out {self.cog.kit.chips(got['v'])}" if got["v"] else "you haven't finished anything. bold of you to click that"
         await interaction.response.edit_message(embed=quests_embed(q, interaction.user, self.cog.kit.chips, msg), view=self)
 
 def quests_embed(q, member, chips, footer=''):
-    e = discord.Embed(title=f"📜 {member.display_name}'s daily quests", color=0xFF6AD5)
+    e = discord.Embed(title=f"📜 {member.display_name}'s to-do list", color=0xFF6AD5)
     for item in q['list']:
-        state = '✅ claimed' if item['claimed'] else ('🎁 ready to claim' if item['progress'] >= item['goal'] else '')
-        e.add_field(name=f"{item['label']} · {chips(item['reward'])}",
+        state = '✅ paid' if item['claimed'] else ('🎁 done, go get paid' if item['progress'] >= item['goal'] else '')
+        e.add_field(name=f"{QUEST_LABEL.get(item.get('id'), item['label'])} · {chips(item['reward'])}",
                     value=f"{bar(item['progress'], item['goal'])} {item['progress']}/{item['goal']} {state}", inline=False)
-    e.set_footer(text=(footer + " · " if footer else "") + "resets at midnight UTC")
+    e.set_footer(text=(footer + " · " if footer else "") + "new list at midnight UTC")
     return e
 
 
@@ -159,7 +170,7 @@ class TriviaView(discord.ui.View):
     def _make(self, opt, button):
         async def cb(interaction):
             if interaction.user.id != self.owner.id:
-                return await interaction.response.send_message("not your question", ephemeral=True)
+                return await interaction.response.send_message("nobody asked you. literally", ephemeral=True)
             if self.done:
                 return await interaction.response.defer()
             self.done = True
@@ -173,10 +184,10 @@ class TriviaView(discord.ui.View):
                     a["bal"] += self.reward
                     bump_quests(a, str(interaction.user.id), 'trivia')
                 await self.cog.kit.with_account(space, interaction.user, fn)
-                text = f"✅ correct! +{self.cog.kit.chips(self.reward)}"
+                text = random.choice(["✅ look at the big brain on you", "✅ correct. your teachers would be shocked", "✅ nailed it"]) + f". +{self.cog.kit.chips(self.reward)}"
             else:
                 button.style = discord.ButtonStyle.danger
-                text = f"❌ nope - it was **{self.answer}**"
+                text = random.choice(["❌ wrong", "❌ yikes", "❌ not even close"]) + f". it was **{self.answer}**"
             await interaction.response.edit_message(content=f"🧠 {self.question}\n{text}", view=self)
             self.stop()
         return cb
@@ -184,7 +195,7 @@ class TriviaView(discord.ui.View):
     async def on_timeout(self):
         if not self.done and self.message:
             try:
-                await self.message.edit(content=f"🧠 {self.question}\n⏱️ time's up - it was **{self.answer}**", view=None)
+                await self.message.edit(content=f"🧠 {self.question}\n⏱️ too slow. it was **{self.answer}**", view=None)
             except discord.HTTPException:
                 pass
 
@@ -197,18 +208,18 @@ class GiveawayView(discord.ui.View):
         self.message = None
         self.closed = False
 
-    @discord.ui.button(label="enter", emoji="🎉", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="gimme", emoji="🎉", style=discord.ButtonStyle.primary)
     async def enter(self, button, interaction):
         if self.closed:
-            return await interaction.response.send_message("this giveaway's over", ephemeral=True)
+            return await interaction.response.send_message("it's over. you missed it", ephemeral=True)
         if interaction.user.id in self.entrants:
-            return await interaction.response.send_message("you're already entered", ephemeral=True)
+            return await interaction.response.send_message("you're already in. clicking again doesn't double your odds", ephemeral=True)
         self.entrants[interaction.user.id] = interaction.user
-        await interaction.response.send_message(f"you're in! ({len(self.entrants)} entered)", ephemeral=True)
+        await interaction.response.send_message(f"you're in. {len(self.entrants)} vultures circling so far", ephemeral=True)
 
 class EconomyPlus(commands.Cog):
-    claim = discord.SlashCommandGroup('claim', 'weekly, monthly and the daily lucky spin')
-    gather = discord.SlashCommandGroup('gather', 'fish, mine, hunt and your collection')
+    claim = discord.SlashCommandGroup('claim', 'free money: weekly, monthly and the daily spin')
+    gather = discord.SlashCommandGroup('gather', 'fish, mine and hunt for stuff to sell')
     def __init__(self, bot):
         self.bot = bot
         self.kit = Kit(bot)
@@ -254,17 +265,17 @@ class EconomyPlus(commands.Cog):
             out["bal"] = a["bal"]
         await self.kit.with_account(space, ctx.author, fn)
         if "left" in out:
-            return await self.kit.reply(ctx, content=f"your {label} isn't ready - come back in **{fmt_wait(out['left'])}**", ephemeral=True)
-        e = discord.Embed(title=f"🎁 {label} claimed", color=0x3BD671,
-                          description=f"+{self.kit.chips(amount)}\nwallet: {self.kit.chips(out['bal'])}")
+            return await self.kit.reply(ctx, content=f"your {label} handout isn't ready. come back in **{fmt_wait(out['left'])}**", ephemeral=True)
+        e = discord.Embed(title=f"🎁 {label} handout", color=0x3BD671,
+                          description=f"+{self.kit.chips(amount)}. don't blow it all in one place\nwallet: {self.kit.chips(out['bal'])}")
         await self.kit.reply(ctx, embed=e)
-    @claim.command(name="weekly", description=f"claim {WEEKLY_AMT:,} chips once a week")
+    @claim.command(name="weekly", description=f"{WEEKLY_AMT:,} free chips, once a week")
     async def weekly(self, ctx):
         await self._timed_claim(ctx, "last_weekly", WEEKLY_WAIT, WEEKLY_AMT, "weekly")
     @commands.command(name="weekly")
     async def weekly_cmd(self, ctx):
         await self._timed_claim(ctx, "last_weekly", WEEKLY_WAIT, WEEKLY_AMT, "weekly")
-    @claim.command(name="monthly", description=f"claim {MONTHLY_AMT:,} chips once a month")
+    @claim.command(name="monthly", description=f"{MONTHLY_AMT:,} free chips, once a month")
     async def monthly(self, ctx):
         await self._timed_claim(ctx, "last_monthly", MONTHLY_WAIT, MONTHLY_AMT, "monthly")
     @commands.command(name="monthly")
@@ -284,12 +295,13 @@ class EconomyPlus(commands.Cog):
             out.update(prize=prize, bal=a["bal"])
         await self.kit.with_account(space, ctx.author, fn)
         if "left" in out:
-            return await self.kit.reply(ctx, content=f"you already spun today - next spin in **{fmt_wait(out['left'])}**", ephemeral=True)
+            return await self.kit.reply(ctx, content=f"one spin a day, greedy. next one in **{fmt_wait(out['left'])}**", ephemeral=True)
         wheel = " ".join(("**[" + f"{p:,}" + "]**") if p == out["prize"] else f"{p:,}" for p, _ in SPIN_PRIZES)
-        e = discord.Embed(title="🎡 daily lucky spin", color=0xFF6AD5,
-                          description=f"{wheel}\n\nyou won **{self.kit.chips(out['prize'])}**!\nwallet: {self.kit.chips(out['bal'])}")
+        flavor = "the wheel hates you" if out["prize"] <= 100 else ("not bad" if out["prize"] < 2_500 else "JACKPOT-ish. calm down")
+        e = discord.Embed(title="🎡 the free wheel", color=0xFF6AD5,
+                          description=f"{wheel}\n\n**{self.kit.chips(out['prize'])}**. {flavor}\nwallet: {self.kit.chips(out['bal'])}")
         await self.kit.reply(ctx, embed=e)
-    @claim.command(name="spin", description="free daily lucky wheel spin")
+    @claim.command(name="spin", description="one free spin a day. it's free, stop asking questions")
     async def spin(self, ctx):
         await self._spin(ctx)
 
@@ -300,7 +312,7 @@ class EconomyPlus(commands.Cog):
     async def _gather(self, ctx, kind):
         space = self.kit.c.get_space(ctx)
         if self.kit.c.is_banned(ctx.author, space):
-            return await self.kit.reply(ctx, content="you're banned from the economy here", ephemeral=True)
+            return await self.kit.reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         table = LOOT[kind]
         out = {}
         rebirth_mult = self.kit.c.rebirth_mult
@@ -323,17 +335,18 @@ class EconomyPlus(commands.Cog):
             out.update(name=name, emoji=emoji, value=value, rarity=rarity, bal=a['bal'], count=col[name])
         await self.kit.with_account(space, ctx.author, fn)
         if 'left' in out:
-            return await self.kit.reply(ctx, content=f"you're tired - try again in **{fmt_wait(out['left'])}**", ephemeral=True)
+            return await self.kit.reply(ctx, content=random.choice(["your back hurts", "you're wiped", "you need a nap"]) + f". try again in **{fmt_wait(out['left'])}**", ephemeral=True)
         icon, verb = GATHER_VERBS[kind]
+        nm = LOOT_LABEL.get(out["name"], out["name"])
         e = discord.Embed(title=f"{icon} {kind}", color=RARITY_COLOR[out["rarity"]],
-                          description=f"you {verb} **{out['emoji']} {out['name']}** ({out['rarity']})\n"
-                                      f"sold for {self.kit.chips(out['value'])} · you've found {out['count']} of these\n"
+                          description=f"you {verb} **{out['emoji']} {nm}** ({out['rarity']})\n"
+                                      f"sold for {self.kit.chips(out['value'])}. {random.choice(GATHER_QUIPS[out['rarity']])} · that's #{out['count']}\n"
                                       f"wallet: {self.kit.chips(out['bal'])}")
         if out.get("burnt"):
-            e.add_field(name="😮‍💨 burnt out", value="you've been grinding nonstop. earnings are down 25% for an hour, take a break")
+            e.add_field(name="😮‍💨 burnt out", value="you've been grinding like it's a personality. earnings are down 25% for an hour. go outside")
         await self.kit.reply(ctx, embed=e)
 
-    @gather.command(name='fish', description='go fishing - loot sells instantly (10m cooldown)')
+    @gather.command(name='fish', description='go fishing. whatever you catch gets sold on the dock (every 10m)')
     async def fish(self, ctx):
         await self._gather(ctx, "fish")
 
@@ -341,14 +354,14 @@ class EconomyPlus(commands.Cog):
     async def fish_cmd(self, ctx):
         await self._gather(ctx, "fish")
 
-    @gather.command(name="mine", description="go mining - loot sells instantly (10m cooldown)")
+    @gather.command(name="mine", description="dig in a hole for money (every 10m)")
     async def mine(self, ctx):
         await self._gather(ctx, "mine")
 
     @commands.command(name="mine")
     async def mine_cmd(self, ctx):
         await self._gather(ctx, 'mine')
-    @gather.command(name="hunt", description="go hunting - loot sells instantly (10m cooldown)")
+    @gather.command(name="hunt", description="go shoot something and sell it (every 10m)")
     async def hunt(self, ctx):
         await self._gather(ctx, 'hunt')
 
@@ -360,15 +373,15 @@ class EconomyPlus(commands.Cog):
         space = self.kit.c.get_space(ctx)
         econ = self.kit.c.loadEcon(self.kit.c.econ_file_for(space))
         col = self.kit.c.acct(econ, space, who).get('collection', {})
-        e = discord.Embed(title=f"🗃️ {who.display_name}'s collection", color=0xFF6AD5)
+        e = discord.Embed(title=f"🗃️ {who.display_name}'s junk drawer", color=0xFF6AD5)
         for kind, table in LOOT.items():
-            lines = [f"{emoji} {name} ×{col[name]}" if col.get(name) else f"❔ ??? ({rarity})"
+            lines = [f"{emoji} {LOOT_LABEL.get(name, name)} ×{col[name]}" if col.get(name) else f"❔ ??? ({rarity})"
                      for name, emoji, _, _, rarity in table]
             found = sum(1 for t in table if col.get(t[0]))
             e.add_field(name=f"{GATHER_VERBS[kind][0]} {kind} · {found}/{len(table)}", value="\n".join(lines))
         await self.kit.reply(ctx, embed=e)
 
-    @gather.command(name="collection", description="everything you've fished, mined and hunted")
+    @gather.command(name="collection", description="everything you've ever fished, dug up or shot")
     async def collection(self, ctx, user: Option(discord.Member, "who", required=False) = None):
         await self._collection(ctx, user)
     @commands.command(name="collection", aliases=["col"])
@@ -379,7 +392,7 @@ class EconomyPlus(commands.Cog):
         q = await self.kit.with_account(space, ctx.author, lambda a: daily_quests(a, str(ctx.author.id)))
         await self.kit.reply(ctx, embed=quests_embed(q, ctx.author, self.kit.chips), view=QuestClaim(self, ctx.author))
 
-    @commands.slash_command(name='quests', description='your 3 daily quests and their rewards')
+    @commands.slash_command(name='quests', description='today\'s 3 chores and what they pay')
     async def quests(self, ctx):
         await self._quests(ctx)
 
@@ -389,15 +402,15 @@ class EconomyPlus(commands.Cog):
     async def _trivia(self, ctx):
         left = self.trivia_cd.get(ctx.author.id, 0) + 90 - time.time()
         if left > 0:
-            return await self.kit.reply(ctx, content=f"brain needs a break - next question in **{fmt_wait(left)}**", ephemeral=True)
+            return await self.kit.reply(ctx, content=f"brain's still buffering. next question in **{fmt_wait(left)}**", ephemeral=True)
         self.trivia_cd[ctx.author.id] = time.time()
         q, ans, wrong = random.choice(TRIVIA)
         opts = [ans] + wrong
         random.shuffle(opts)
         reward = random.randint(100, 300)
         view = TriviaView(self, ctx.author, q, ans, opts, reward)
-        await self.kit.reply(ctx, content=f"🧠 {q}\n*20 seconds · worth {self.kit.chips(reward)}*", view=view)
-    @commands.slash_command(name="trivia", description="answer a trivia question for chips")
+        await self.kit.reply(ctx, content=f"🧠 {q}\n*20 seconds, no googling · worth {self.kit.chips(reward)}*", view=view)
+    @commands.slash_command(name="trivia", description="pub trivia, but you get paid")
     async def trivia(self, ctx):
         await self._trivia(ctx)
     @commands.command(name='trivia')
@@ -423,16 +436,16 @@ class EconomyPlus(commands.Cog):
         e.add_field(name='rebirths', value=str(a.get('rebirths', 0)))
         e.add_field(name="daily streak", value=f"{a.get('daily_streak', 0)} days")
         e.add_field(name="win streak", value=str(a.get("win_streak", 0)))
-        e.add_field(name="business", value=biz or "none")
-        e.add_field(name='debt', value=self.kit.chips(loan['owed']) if loan else 'debt free ✨')
-        e.add_field(name="collection", value=f"{len(a.get('collection', {}))} unique finds")
+        e.add_field(name="business", value=self.kit.c.BUSINESS_TIERS.get(biz, {}).get("label", biz) if biz else "unemployed")
+        e.add_field(name='owes the shark', value=self.kit.chips(loan['owed']) if loan else 'nothing. for now')
+        e.add_field(name="junk drawer", value=f"{len(a.get('collection', {}))} different things")
         badges = a.get("badges", [])
-        e.add_field(name=f"badges ({len(badges)})", value=", ".join(badges)[:1000] or "none yet", inline=False)
+        e.add_field(name=f"badges ({len(badges)})", value=", ".join(badges)[:1000] or "nothing. yet", inline=False)
         if a.get('hide_bank') and who.id != ctx.author.id:
             net = a["bal"]
         e.set_footer(text=f"net worth {net:,} chips")
         await self.kit.reply(ctx, embed=e)
-    @commands.slash_command(name="profile", description="a player's whole casino profile on one card")
+    @commands.slash_command(name="profile", description="someone's whole rap sheet on one card")
     async def profile(self, ctx, user: Option(discord.Member, "who", required=False) = None):
         await self._profile(ctx, user)
     @commands.command(name="profile", aliases=["p"])
@@ -443,14 +456,14 @@ class EconomyPlus(commands.Cog):
         if not ctx.guild:
             return await self.kit.reply(ctx, content='giveaways need a server', ephemeral=True)
         if not self.kit.c.is_manager(ctx.author, ctx.guild):
-            return await self.kit.reply(ctx, content="only casino managers can run giveaways", ephemeral=True)
+            return await self.kit.reply(ctx, content="only floor managers get to play Santa", ephemeral=True)
         if prize <= 0 or not 1 <= minutes <= 10_080 or not 1 <= winners <= 20:
-            return await self.kit.reply(ctx, content="prize > 0, 1-10080 minutes, 1-20 winners", ephemeral=True)
+            return await self.kit.reply(ctx, content="prize has to be above 0, 1-10080 minutes, 1-20 winners. math is hard, I know", ephemeral=True)
         ends = int(time.time() + minutes * 60)
         view = GiveawayView(prize, winners, ends)
-        e = discord.Embed(title='🎉 chip giveaway!', color=0xFF6AD5,
-                          description=f"**{self.kit.chips(prize)}** for **{winners}** winner(s)\nends <t:{ends}:R>\n\nhit 🎉 to enter")
-        e.set_footer(text=f"hosted by {ctx.author.display_name}")
+        e = discord.Embed(title='🎉 free money', color=0xFF6AD5,
+                          description=f"**{self.kit.chips(prize)}** for **{winners}** lucky bastard(s)\nends <t:{ends}:R>\n\nhit 🎉 to get in")
+        e.set_footer(text=f"the house's money, {ctx.author.display_name}'s idea")
         await self.kit.reply(ctx, embed=e, view=view)
         self.kit.c.log_event(ctx.guild.name, f"{ctx.author.display_name} started a {prize:,}-chip giveaway ({winners} winners)")
         asyncio.create_task(self._finish_giveaway(ctx.guild, view, minutes * 60, e))
@@ -462,16 +475,16 @@ class EconomyPlus(commands.Cog):
         for m in picked:
             await self.kit.credit(guild, m, view.prize, reason="won a giveaway")
         embed.description = (f"**{self.kit.chips(view.prize)}** each to: " + ", ".join(m.mention for m in picked)
-                             if picked else "nobody entered 😢")
-        embed.title = '🎉 giveaway ended'
+                             if picked else "nobody entered. free money and nobody wanted it 💀")
+        embed.title = '🎉 it\'s over'
         if view.message:
             try:
                 await view.message.edit(embed=embed, view=None)
                 if picked:
-                    await view.message.reply(f"congrats {' '.join(m.mention for m in picked)}! 🎉")
+                    await view.message.reply(f"{' '.join(m.mention for m in picked)} won free money. everyone else, better luck next time 🎉")
             except discord.HTTPException:
                 pass
-    @commands.slash_command(name="giveaway", description="manager - start a house-funded chip giveaway")
+    @commands.slash_command(name="giveaway", description="managers: give away the house's money")
     async def giveaway(self, ctx, prize: Option(int, 'chips per winner', min_value=1),
                        minutes: Option(int, "how long it runs", min_value=1, max_value=10080),
                        winners: Option(int, "how many winners", min_value=1, max_value=20, required=False) = 1):

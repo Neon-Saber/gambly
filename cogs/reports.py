@@ -37,16 +37,16 @@ class Reports(commands.Cog):
 
     async def _do_report(self, ctx, member, reason, evidence=None):
         if member.id == ctx.author.id:
-            return await cu.respond(ctx, "you can't report yourself", ephemeral=True)
+            return await cu.respond(ctx, "you can't report yourself. if you need help, open a ticket", ephemeral=True)
         sent = await self._submit(ctx, ctx.guild, ctx.author, member, reason, channel=ctx.channel, evidence=evidence)
         if sent:
-            await cu.respond(ctx, "✅ report submitted — a staff member will take a look.", ephemeral=True)
+            await cu.respond(ctx, "✅ got it. staff will take a look, you don't need to do anything else.", ephemeral=True)
         else:
-            await cu.respond(ctx, "your report was recorded, but reporting isn't fully set up on this server yet "
+            await cu.respond(ctx, "your report's saved, but this server hasn't set up a report channel yet "
                              "(no report channel configured) - please also flag this to staff directly if it's urgent.",
                              ephemeral=True)
 
-    @commands.slash_command(name="report", description="report a member to the staff team")
+    @commands.slash_command(name="report", description="tell staff someone's being a problem")
     async def report(self, ctx,
                      member: Option(discord.Member, "who you're reporting"),
                      reason: Option(str, "what happened"),
@@ -61,17 +61,17 @@ class Reports(commands.Cog):
     @commands.message_command(name="Report Message")
     async def report_message(self, ctx, message: discord.Message):
         if message.author.id == ctx.author.id:
-            return await ctx.respond("you can't report your own message", ephemeral=True)
+            return await ctx.respond("that's your own message. just delete it", ephemeral=True)
         if message.author.bot:
-            return await ctx.respond("can't report a bot's message", ephemeral=True)
+            return await ctx.respond("that's a bot. if it's acting up, open a ticket", ephemeral=True)
         sent = await self._submit(
             ctx, ctx.guild, ctx.author, message.author, "reported via message context menu",
             channel=message.channel, message_link=message.jump_url, message_content=message.content,
         )
         if sent:
-            await ctx.respond("✅ message reported — a staff member will take a look.", ephemeral=True)
+            await ctx.respond("✅ reported. staff will take a look at it.", ephemeral=True)
         else:
-            await ctx.respond("your report was recorded, but reporting isn't fully set up on this server yet "
+            await ctx.respond("your report's saved, but this server hasn't set up a report channel yet "
                               "(no report channel configured) - please also flag this to staff directly if it's urgent.",
                               ephemeral=True)
         # note: message context-menu commands are a right-click-only Discord

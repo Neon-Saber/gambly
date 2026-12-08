@@ -65,11 +65,11 @@ def parse_duration(text, default_unit="s"):
         unit = unit or default_unit
         seconds_per = _UNIT_SECONDS.get(unit)
         if seconds_per is None:
-            raise ValueError(f"unknown time unit '{unit}' - use s/m/h/d/w")
+            raise ValueError(f"'{unit}' isn't a time unit. use s, m, h, d or w")
         total += int(amount) * seconds_per
 
     if not matched_any or total <= 0:
-        raise ValueError(f"couldn't read a duration from '{text}' - try something like 10m, 2h, or 1d")
+        raise ValueError(f"no idea how long '{text}' is. try 10m, 2h or 1d")
     return total
 
 

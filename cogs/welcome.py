@@ -25,7 +25,7 @@ from discord import SlashCommandGroup
 import config_schema as cfgschema
 import cog_utils as cu
 
-DEFAULT_WELCOME_MESSAGE = "welcome {user} to **{server}**! you're member #{membercount} 🎉"
+DEFAULT_WELCOME_MESSAGE = "{user} just walked into **{server}**. member #{membercount}. grab some free chips with /daily and try not to lose them all in one night 🎰"
 
 _NAME_ALIASES = ["welcome", "welcomes", "greet", "greetings"]
 
@@ -43,7 +43,7 @@ def build_embed(member, guild, g_cfg):
     template = cfgschema.env_first("WELCOME_MESSAGE", g_cfg.get("welcome_message"), DEFAULT_WELCOME_MESSAGE)
     text = render_template(template, member, guild)
     embed = discord.Embed(description=text, color=discord.Color.gold(), timestamp=discord.utils.utcnow())
-    embed.set_author(name=f"{member} joined", icon_url=member.display_avatar.url)
+    embed.set_author(name=f"fresh meat: {member}", icon_url=member.display_avatar.url)
     embed.set_thumbnail(url=member.display_avatar.url)
     embed.set_footer(text=f"member #{guild.member_count}")
     return embed
@@ -84,7 +84,7 @@ class Welcome(commands.Cog):
     async def _do_test(self, ctx):
         guild = ctx.guild
         if guild is None:
-            return await cu.respond(ctx, "server only", ephemeral=True)
+            return await cu.respond(ctx, "that's a server thing, not a DM thing", ephemeral=True)
         all_cfg = cfgschema.load_cfg()
         g_cfg = cfgschema.ensure_guild(all_cfg, guild.id, guild.name)
 

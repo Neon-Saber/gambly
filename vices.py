@@ -2,39 +2,41 @@ import random
 import time
 
 ITEMS = {
-    "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Frost", "emoji": "❄️",
+    "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Blue Static", "emoji": "❄️",
               "effect": "luck", "power": 0.12, "mins": 30, "addict": 12, "strain": 35,
-              "blurb": "+12% success on /crime and /rob for 30m"},
-    "overdrive": {"kind": "drug", "habit": "drug", "price": 900, "label": "Overdrive", "emoji": "💊",
+              "blurb": "+12% on /crime and /rob for 30m. you'll feel invincible. you aren't"},
+    "overdrive": {"kind": "drug", "habit": "drug", "price": 900, "label": "Grindset Pills", "emoji": "💊",
                   "effect": "earn", "power": 0.30, "mins": 30, "addict": 15, "strain": 40,
-                  "blurb": "+30% from /work, /crime and gathering for 30m"},
-    "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Jitter", "emoji": "⚡",
+                  "blurb": "+30% from /work, /crime and gathering for 30m. sleep is for the poor"},
+    "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Twitch Gum", "emoji": "⚡",
                "effect": "cd", "power": 0.30, "mins": 45, "addict": 8, "strain": 25,
-               "blurb": "cooldowns 30% shorter for 45m"},
-    "lager": {"kind": "alcohol", "habit": "alcohol", "price": 120, "label": "Cheap Lager", "emoji": "🍺",
+               "blurb": "cooldowns 30% shorter for 45m. you can hear colors"},
+    "lager": {"kind": "alcohol", "habit": "alcohol", "price": 120, "label": "Gas Station Lager", "emoji": "🍺",
               "effect": "beg", "power": 0.50, "mins": 20, "addict": 3, "strain": 10, "drunk": 1, "liver": 2,
-              "blurb": "+50% from /beg for 20m"},
-    "whiskey": {"kind": "alcohol", "habit": "alcohol", "price": 350, "label": "Whiskey", "emoji": "🥃",
+              "blurb": "+50% from /beg for 20m. liquid confidence, mostly liquid"},
+    "whiskey": {"kind": "alcohol", "habit": "alcohol", "price": 350, "label": "Bottom-Shelf Whiskey", "emoji": "🥃",
                 "effect": "earn", "power": 0.15, "mins": 30, "addict": 5, "strain": 18, "drunk": 2, "liver": 5,
-                "blurb": "+15% earnings for 30m"},
-    "cigarette": {"kind": "smoke", "habit": "nicotine", "price": 80, "label": "Cigarette", "emoji": "🚬",
+                "blurb": "+15% earnings for 30m. tastes like a tire fire"},
+    "cigarette": {"kind": "smoke", "habit": "nicotine", "price": 80, "label": "Loosie", "emoji": "🚬",
                   "effect": "cd", "power": 0.10, "mins": 20, "addict": 5, "strain": 6, "lungs": 3,
-                  "blurb": "cooldowns 10% shorter for 20m"},
-    "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Vape", "emoji": "💨",
+                  "blurb": "cooldowns 10% shorter for 20m. bummed off a guy outside the gas station"},
+    "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Blue Razz Vape", "emoji": "💨",
              "effect": "cd", "power": 0.15, "mins": 30, "addict": 4, "strain": 5, "lungs": 1.5,
-             "blurb": "cooldowns 15% shorter for 30m"},
+             "blurb": "cooldowns 15% shorter for 30m. smells like a candy factory exploded"},
 }
 OLD_KEYS = {"neon_dust": "frost", "lucky_pills": "overdrive", "rush_gum": "jitter", "beer": "lager"}
+OLD_LABELS = {"cheap_lager": "lager", "static": "frost", "pills": "overdrive", "gum": "jitter", "loosie": "cigarette",
+              "smoke": "cigarette", "cig": "cigarette", "booze": "whiskey", "beer": "lager"}
 KIND_WAIT = {"drug": 600, "alcohol": 180, "smoke": 120, "vape": 120}
-KIND_LABEL = {"drug": "drugs", "alcohol": "alcohol", "smoke": "smoking", "vape": "vaping"}
+KIND_LABEL = {"drug": "the hard stuff", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape"}
 HABITS = {"drug": "drugs", "alcohol": "alcohol", "nicotine": "nicotine"}
 
 ADDICT_DECAY_PER_HOUR = 2.0
 WITHDRAWAL_AFTER = 7200
 WITHDRAWAL = {
-    "drug": {"stat": "earn", "mild": 0.10, "bad": 0.20, "label": "comedown"},
+    "drug": {"stat": "earn", "mild": 0.10, "bad": 0.20, "label": "the comedown"},
     "alcohol": {"stat": "luck", "mild": 0.04, "bad": 0.08, "label": "the shakes"},
-    "nicotine": {"stat": "cd", "mild": 0.10, "bad": 0.20, "label": "cravings"},
+    "nicotine": {"stat": "cd", "mild": 0.10, "bad": 0.20, "label": "nic fit"},
 }
 STRAIN_DECAY_PER_MIN = 1.5
 DRUNK_DECAY_SECS = 1200
@@ -68,16 +70,16 @@ CAPS = {"luck": (-0.25, 0.20), "earn": (0.4, 1.5), "beg": (0.4, 2.0), "cd": (0.6
 CRISES = [
     {"key": "sports_car", "title": "bought a sports car", "take": 0.08, "take_cap": 25_000,
      "effect": "earn", "power": 0.10, "hours": 3,
-     "text": "you panic-bought a red convertible. feels great though, +10% earnings for 3h"},
+     "text": "you panic-bought a red convertible and a leather jacket. the confidence is real though, +10% earnings for 3h"},
     {"key": "quit_job", "title": "quit their job", "take": 0, "take_cap": 0,
      "effect": "earn", "power": -0.50, "hours": 3,
-     "text": "you walked out to \"find yourself\". earnings are halved for 3h"},
+     "text": "you told your boss off and walked out to \"find yourself\". earnings are halved for 3h"},
     {"key": "new_hobby", "title": "picked up a new hobby", "take": 0.03, "take_cap": 8_000,
      "effect": "cd", "power": -0.25, "hours": 3,
-     "text": "you bought a whole drum kit. cooldowns are 25% longer for 3h while you practice"},
+     "text": "you bought a full drum kit. your neighbors hate you and cooldowns are 25% longer for 3h"},
     {"key": "tattoo", "title": "got a giant tattoo", "take": 0.04, "take_cap": 10_000,
      "effect": "luck", "power": 0.05, "hours": 3,
-     "text": "you got a huge back tattoo. you feel lucky, +5% success for 3h"},
+     "text": "you got a wolf howling at the moon tattooed across your whole back. somehow you feel lucky, +5% success for 3h"},
 ]
 
 
@@ -108,6 +110,7 @@ def get(a):
     for e in v["effects"]:
         if e.get("src") in OLD_KEYS:
             e["src"] = OLD_KEYS[e["src"]]
+        if e.get("src") in ITEMS:
             e["label"] = ITEMS[e["src"]]["label"]
     v.setdefault("organs", {"liver": 100.0, "lungs": 100.0})
     v.setdefault("organs_t", 0)
@@ -277,15 +280,15 @@ def check_use(a, item, now=None):
     now = now or time.time()
     v = tick(a, now)
     if v["dead_until"] > now:
-        return "you're dead, you can't use anything right now"
+        return "you're dead. corpses don't party"
     if v["rehab_until"] > now:
-        return f"you're in rehab for another {int((v['rehab_until'] - now) // 60) + 1}m. stay strong"
+        return f"you're in rehab for another {int((v['rehab_until'] - now) // 60) + 1}m. drink your apple juice"
     if v["inv"].get(item, 0) <= 0:
-        return f"you don't have any {ITEMS[item]['label']}, get some with `/vice buy`"
+        return f"you don't have any {ITEMS[item]['label']}. your guy's at `/vice buy`"
     kind = ITEMS[item]["kind"]
     left = v["last"].get(kind, 0) + KIND_WAIT[kind] - now
     if left > 0:
-        return f"slow down, you can use {KIND_LABEL[kind]} again in {int(left // 60) + 1}m"
+        return f"slow down, you can hit {KIND_LABEL[kind]} again in {int(left // 60) + 1}m"
     return None
 
 
@@ -353,9 +356,9 @@ def buy(a, item, qty):
     it = ITEMS[item]
     cost = it["price"] * qty
     if qty < 1 or qty > 20:
-        return "you can buy 1 to 20 at a time"
+        return "1 to 20 at a time. this isn't Costco"
     if a.get("bal", 0) < cost:
-        return f"that's {cost:,} chips and you don't have that much in your wallet"
+        return f"that's {cost:,} chips and your wallet says no"
     v = get(a)
     a["bal"] -= cost
     v["inv"][item] = v["inv"].get(item, 0) + qty
@@ -370,16 +373,16 @@ def rehab(a, now=None):
     now = now or time.time()
     v = tick(a, now)
     if v["dead_until"] > now:
-        return {"error": "you're dead, wait it out or get revived first"}
+        return {"error": "you're dead. rehab doesn't take corpses, wait it out or get revived"}
     if v["rehab_until"] > now:
-        return {"error": "you're already in rehab"}
+        return {"error": "you're already in rehab. go do your group session"}
     if now - v["rehab_t"] < REHAB_WAIT:
-        return {"error": f"you were in rehab not long ago, you can check in again in {int((REHAB_WAIT - (now - v['rehab_t'])) // 60) + 1}m"}
+        return {"error": f"you were in rehab like five minutes ago. they'll take you back in {int((REHAB_WAIT - (now - v['rehab_t'])) // 60) + 1}m"}
     if max(v["addict"].values()) < 20 and min(v["organs"].values()) >= 80:
-        return {"error": "you're doing fine, you don't need rehab"}
+        return {"error": "you're doing fine. rehab isn't taking people who just want the free apple juice"}
     cost = rehab_cost(a)
     if a.get("bal", 0) < cost:
-        return {"error": f"rehab costs {cost:,} chips and you don't have that much in your wallet"}
+        return {"error": f"rehab costs {cost:,} chips and you don't have it. getting clean isn't cheap"}
     a["bal"] -= cost
     for h in v["addict"]:
         v["addict"][h] = v["addict"][h] / 2

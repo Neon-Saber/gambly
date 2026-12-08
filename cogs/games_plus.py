@@ -10,11 +10,11 @@ import casino_kit as ck
 from casino_kit import Kit, card_str, new_deck, RANKS, SUITS
 
 ck.GAME_TITLES.update({
-    "cups": "🥤 Cups", "dragontiger": "🐉 Dragon Tiger", "sicbo": "🎲 Sic Bo", "sevens": "7️⃣ Sevens",
-    'revolver': '🔫 Revolver', 'chests': '🧰 Treasure Chests', 'diceduel': '🎲 Dice Duel',
-    "cardguess": "🃏 Card Guess", "target": "🎯 Target", "towers": "🗼 Towers", "balloon": "🎈 Balloon",
+    "cups": "🥤 Street Cups", "dragontiger": "🐉 Dragon Tiger", "sicbo": "🎲 Sic Bo", "sevens": "7️⃣ Lucky Sevens",
+    'revolver': '🔫 One in the Chamber', 'chests': '🧰 Mystery Boxes', 'diceduel': '🎲 Dice Duel',
+    "cardguess": "🃏 Name That Card", "target": "🎯 Under the Line", "towers": "🗼 Towers", "balloon": "🎈 Pump It",
     'videopoker': '🂡 Video Poker', 'rocket': '🚀 Rocket', 'tictactoe': '❌⭕ Tic-Tac-Toe', 'heist': '💰 Heist',
-    'craps': '🎲 Craps', 'threecard': '🃏 Three Card Poker', 'bingo': '🅱️ Bingo', 'penalty': '⚽ Penalty',
+    'craps': '🎲 Craps', 'threecard': '🃏 Three Card Poker', 'bingo': '🅱️ Retirement Home Bingo', 'penalty': '⚽ Penalty Kick',
     'doors': '🚪 Doors', 'connect4': '🔴🟡 Connect 4',
 })
 
@@ -24,7 +24,7 @@ EDGE = 0.96
 def owner_only_view_check(owner_id):
     async def check(interaction):
         if interaction.user.id != owner_id:
-            await interaction.response.send_message("that's not your game", ephemeral=True)
+            await interaction.response.send_message("get your own game", ephemeral=True)
             return False
         return True
     return check
@@ -32,7 +32,7 @@ def owner_only_view_check(owner_id):
 def roll_cups(amount, pick):
     ball = random.randint(1, 3)
     row = " ".join("🟡" if i == ball else "🥤" for i in (1, 2, 3))
-    text = f"{row}\nyou picked cup **{pick}** - the ball was under cup **{ball}**"
+    text = f"{row}\nyou went with cup **{pick}**, the ball was under **{ball}**" + ("" if pick == ball else ". the hustler grins")
     return (amount * 2.88 if pick == ball else 0), text
 
 
@@ -42,21 +42,21 @@ def roll_dragontiger(amount, side):
     text = f"🐉 dragon {card_str((d, ds))}   vs   🐯 tiger {card_str((t, ts))}"
     if d == t:
         if side == "tie":
-            return amount * 12.5, text + "\n**tie!** that's a 12.5x hit"
-        return amount * 0.5, text + "\n**tie** - you get half your bet back"
+            return amount * 12.5, text + "\n**tie!** you called it, 12.5x"
+        return amount * 0.5, text + "\n**tie.** you get half back, the house keeps the rest"
     winner = 'dragon' if d > t else 'tiger'
-    return (amount * 2 if side == winner else 0), text + f"\n**{winner}** wins"
+    return (amount * 2 if side == winner else 0), text + f"\n**{winner}** takes it"
 
 
 def roll_sicbo(amount, bet):
     dice = [random.randint(1, 6) for _ in range(3)]
     total = sum(dice)
     triple = len(set(dice)) == 1
-    text = f"{' '.join(DIE[x] for x in dice)}  = **{total}**" + ("  (triple!)" if triple else "")
+    text = f"{' '.join(DIE[x] for x in dice)}  = **{total}**" + ("  (trips!)" if triple else "")
     if bet == "triple":
         return (amount * 35 if triple else 0), text
     if triple:
-        return 0, text + "\ntriples beat every even-money bet"
+        return 0, text + "\ntrips. the house wins every even-money bet on trips, sorry"
     win = {"big": total >= 11, "small": total <= 10, "odd": total % 2 == 1, "even": total % 2 == 0}[bet]
     return (amount * 2 if win else 0), text
 
@@ -75,8 +75,8 @@ def roll_revolver(amount, bullets):
     chamber = random.randint(1, 6)
     mult = 6 / (6 - bullets) * EDGE
     if chamber <= bullets:
-        return 0, f"{bullets} bullet(s) loaded... 💥 **bang.** the house takes it"
-    return amount * mult, f"{bullets} bullet(s) loaded... *click.* you survive - **{mult:.2f}x**"
+        return 0, f"{bullets} in the chamber, spin, pull... 💥 **bang.** the house collects"
+    return amount * mult, f"{bullets} in the chamber, spin, pull... *click.* sweaty palms, **{mult:.2f}x**"
 
 
 CHEST_MULTS = [0, 0.4, 1, 1.5, 1.9]
@@ -86,13 +86,13 @@ def roll_chests(amount, pick):
     mults = CHEST_MULTS[:]
     random.shuffle(mults)
     row = "  ".join(f"{'**' if i + 1 == pick else ''}#{i + 1} {m}x{'**' if i + 1 == pick else ''}" for i, m in enumerate(mults))
-    return amount * mults[pick - 1], f"🧰 you opened chest **#{pick}** → **{mults[pick - 1]}x**\n{row}"
+    return amount * mults[pick - 1], f"🧰 box **#{pick}** had **{mults[pick - 1]}x** in it" + (". empty, like your promises" if mults[pick - 1] == 0 else "") + f"\n{row}"
 
 
 def roll_diceduel(amount):
     you = [random.randint(1, 6) for _ in range(2)]
     house = [random.randint(1, 6) for _ in range(2)]
-    text = f"you {DIE[you[0]]}{DIE[you[1]]} **{sum(you)}**   vs   house {DIE[house[0]]}{DIE[house[1]]} **{sum(house)}**"
+    text = f"you {DIE[you[0]]}{DIE[you[1]]} **{sum(you)}**   vs   the house {DIE[house[0]]}{DIE[house[1]]} **{sum(house)}**"
     if sum(you) == sum(house):
         return amount, text
     return (amount * 1.92 if sum(you) > sum(house) else 0), text
@@ -112,7 +112,7 @@ def parse_cardguess(raw):
 def roll_cardguess(amount, kind, value):
     r, s = random.randint(1, 13), random.choice(list(SUITS))
     color = "red" if s in ("hearts", "diamonds") else "black"
-    text = f"the card was {card_str((r, s))}"
+    text = f"it was the {card_str((r, s))}"
     if kind == 'color':
         return (amount * 1.92 if color == value else 0), text
     if kind == "suit":
@@ -123,7 +123,7 @@ def roll_cardguess(amount, kind, value):
 def roll_target(amount, under):
     roll = random.randint(0, 9999) / 100
     mult = 96 / under
-    text = f"🎯 rolled **{roll:.2f}** - needed under **{under}** ({mult:.2f}x)"
+    text = f"🎯 rolled **{roll:.2f}**, you needed under **{under}** ({mult:.2f}x)"
     return (amount * mult if roll < under else 0), text
 
 TOWER_FLOORS = 8
@@ -156,7 +156,7 @@ class TowersView(discord.ui.View):
             b = discord.ui.Button(label=f"tile {i + 1}", style=discord.ButtonStyle.secondary, row=0)
             b.callback = self._make_pick(i)
             self.add_item(b)
-        cash = discord.ui.Button(label=f"cash out {tower_mult(self.mode, self.floor)}x",
+        cash = discord.ui.Button(label=f"climb down {tower_mult(self.mode, self.floor)}x",
                                  style=discord.ButtonStyle.success, row=1, disabled=self.floor == 0)
         cash.callback = self._cashout
         self.add_item(cash)
@@ -176,7 +176,7 @@ class TowersView(discord.ui.View):
             lines.append(f"`{mult:>6.2f}x` {cells}")
         e = discord.Embed(title=f"🗼 Towers · {self.mode}", color=0xB45CFF,
                           description="\n".join(lines) + (f"\n\n{footer}" if footer else ""))
-        e.set_footer(text=f"bet {self.amount:,} · pick a tile on the glowing floor")
+        e.set_footer(text=f"bet {self.amount:,} · pick a tile on the purple floor, don't look down")
         return e
     def _make_pick(self, idx):
         async def cb(interaction):
@@ -193,11 +193,11 @@ class TowersView(discord.ui.View):
                     net, bal = await self.kit.payout(self.space, self.member, self.amount, 0, 'towers')
                     self._build()
                     return await interaction.response.edit_message(
-                        embed=self.render(f"💥 bomb on floor {self.floor + 1}. lost {self.kit.chips(self.amount)} · wallet {self.kit.chips(bal)}"),
+                        embed=self.render(f"💥 floor {self.floor + 1} had your name on it. -{self.kit.chips(self.amount)} · wallet {self.kit.chips(bal)}"),
                         view=self)
                 self.floor += 1
                 if self.floor >= TOWER_FLOORS:
-                    return await self._finish(interaction, '🏆 reached the top!')
+                    return await self._finish(interaction, '🏆 top of the tower, you lunatic')
                 self._build()
                 await interaction.response.edit_message(embed=self.render(), view=self)
         return cb
@@ -205,13 +205,13 @@ class TowersView(discord.ui.View):
         async with self.lock:
             if self.done:
                 return await interaction.response.defer()
-            await self._finish(interaction, '💰 cashed out')
+            await self._finish(interaction, '🪜 climbed down')
     async def _finish(self, interaction, why):
         self.done = True
         mult = tower_mult(self.mode, self.floor)
         net, bal = await self.kit.payout(self.space, self.member, self.amount, int(self.amount * mult), "towers")
         self._build()
-        embed = self.render(f"{why} at **{mult}x** - profit {self.kit.chips(net)} · wallet {self.kit.chips(bal)}")
+        embed = self.render(f"{why} at **{mult}x**. +{self.kit.chips(net)} · wallet {self.kit.chips(bal)}")
         if interaction:
             await interaction.response.edit_message(embed=embed, view=self)
         elif self.message:
@@ -225,9 +225,9 @@ class TowersView(discord.ui.View):
                 self.done = True
                 await self.kit.payout(self.space, self.member, self.amount, self.amount)
                 if self.message:
-                    await self.message.edit(embed=self.render('timed out before the first pick - bet refunded'), view=None)
+                    await self.message.edit(embed=self.render('you never even stepped on. bet refunded'), view=None)
                 return
-            await self._finish(None, "⏱️ timed out - auto cashed out")
+            await self._finish(None, "⏱️ you dozed off, so we walked you down")
 
 BALLOON_POP = 0.12
 
@@ -251,12 +251,12 @@ class BalloonView(discord.ui.View):
         e = discord.Embed(title="🎈 Balloon", color=0xFF6AD5,
                           description=f"{art}\n\npumps: **{self.pumps}** · current: **{balloon_mult(self.pumps)}x** "
                                       f"· next: **{balloon_mult(self.pumps + 1)}x**\n"
-                                      f"each pump has a {int(BALLOON_POP * 100)}% chance to pop" +
+                                      f"every pump is a {int(BALLOON_POP * 100)}% chance it blows up in your face" +
                                       (f"\n\n{footer}" if footer else ""))
         e.set_footer(text=f"bet {self.amount:,}")
         return e
 
-    @discord.ui.button(label='pump', emoji='💨', style=discord.ButtonStyle.primary)
+    @discord.ui.button(label='pump it', emoji='💨', style=discord.ButtonStyle.primary)
     async def pump(self, button, interaction):
         async with self.lock:
             if self.done:
@@ -268,21 +268,21 @@ class BalloonView(discord.ui.View):
                 self.done = True
                 net, bal = await self.kit.payout(self.space, self.member, self.amount, 0, "balloon")
                 return await interaction.response.edit_message(
-                    embed=self.render(f"💥 pop! lost {self.kit.chips(self.amount)} · wallet {self.kit.chips(bal)}"), view=None)
+                    embed=self.render(f"💥 POP. greed's a hell of a drug. -{self.kit.chips(self.amount)} · wallet {self.kit.chips(bal)}"), view=None)
             self.pumps += 1
             await interaction.response.edit_message(embed=self.render(), view=self)
 
-    @discord.ui.button(label="cash out", emoji="💰", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="tie it off", emoji="💰", style=discord.ButtonStyle.success)
     async def cash(self, button, interaction):
         async with self.lock:
             if self.done:
                 return await interaction.response.defer()
             await self._finish(interaction)
-    async def _finish(self, interaction, why="💰 cashed out"):
+    async def _finish(self, interaction, why="💰 tied it off"):
         self.done = True
         mult = balloon_mult(self.pumps)
         net, bal = await self.kit.payout(self.space, self.member, self.amount, int(self.amount * mult), 'balloon')
-        embed = self.render(f"{why} at **{mult}x** · {'profit' if net >= 0 else 'loss'} {self.kit.chips(abs(net))} · wallet {self.kit.chips(bal)}")
+        embed = self.render(f"{why} at **{mult}x** · {'+' if net >= 0 else '-'}{self.kit.chips(abs(net))} · wallet {self.kit.chips(bal)}")
         if interaction:
             await interaction.response.edit_message(embed=embed, view=None)
         elif self.message:
@@ -290,7 +290,7 @@ class BalloonView(discord.ui.View):
     async def on_timeout(self):
         async with self.lock:
             if not self.done:
-                await self._finish(None, "⏱️ timed out - auto cashed out")
+                await self._finish(None, "⏱️ you walked off, so we tied it off for you")
 
 
 VP_PAYS = [
@@ -349,8 +349,8 @@ class VideoPokerView(discord.ui.View):
         current = vp_evaluate(self.hand)
         pays = "\n".join(f"{'**' if n == current else ''}{n}: {m}x{'**' if n == current else ''}" for n, m in VP_PAYS)
         e = discord.Embed(title="🂡 Video Poker · jacks or better", color=0x5865F2,
-                          description=f"{cards}\n\n{footer or 'hold the cards you want to keep, then draw'}")
-        e.add_field(name="paytable", value=pays)
+                          description=f"{cards}\n\n{footer or 'hold what you like, then draw. the machine has seen worse'}")
+        e.add_field(name="what pays", value=pays)
         e.set_footer(text=f"bet {self.amount:,}")
         return e
 
@@ -382,8 +382,8 @@ class VideoPokerView(discord.ui.View):
         result = vp_evaluate(self.hand)
         mult = dict(VP_PAYS).get(result, 0)
         net, bal = await self.kit.payout(self.space, self.member, self.amount, self.amount * mult, "videopoker")
-        footer = (f"**{result}** pays {mult}x - " if result else "no hand - ") + \
-                 f"{'profit' if net > 0 else 'result'} {self.kit.chips(net) if net >= 0 else '-' + self.kit.chips(-net)} · wallet {self.kit.chips(bal)}"
+        footer = (f"**{result}**, pays {mult}x. " if result else "garbage hand. ") + \
+                 f"{'+' + self.kit.chips(net) if net >= 0 else '-' + self.kit.chips(-net)} · wallet {self.kit.chips(bal)}"
         embed = self.render(footer)
         if interaction:
             await interaction.response.edit_message(embed=embed, view=None)
@@ -421,7 +421,7 @@ class RocketView(discord.ui.View):
         e =discord.Embed(title="🚀 Rocket", color=0xFF8C42,
                           description=f"**{self.mult:.2f}x**  ·  {self.kit.chips(int(self.amount * self.mult))}\n"
                                       f"{'🌌' * min(height, 10)}🚀" + (f"\n\n{footer}" if footer else ""))
-        e.set_footer(text=f"bet {self.amount:,}" + (f" · auto cash-out at {self.auto}x" if self.auto else ""))
+        e.set_footer(text=f"bet {self.amount:,}" + (f" · auto-bail at {self.auto}x" if self.auto else ""))
         return e
 
     async def fly(self):
@@ -435,12 +435,12 @@ class RocketView(discord.ui.View):
                     self.done = True
                     self.mult = self.crash
                     net, bal = await self.kit.payout(self.space, self.member, self.amount, 0, 'rocket')
-                    await self._edit(self.render(f"💥 crashed at **{self.crash:.2f}x** - lost {self.kit.chips(self.amount)} · wallet {self.kit.chips(bal)}"), None)
+                    await self._edit(self.render(f"💥 blew up at **{self.crash:.2f}x** with you strapped to it. -{self.kit.chips(self.amount)} · wallet {self.kit.chips(bal)}"), None)
                     return
                 self.mult = nxt
                 if self.auto and self.mult >= self.auto:
                     self.mult = self.auto
-                    await self._cash(None, "🤖 auto cashed out")
+                    await self._cash(None, "🤖 autopilot bailed")
                     return
                 await self._edit(self.render(), self)
             await asyncio.sleep(1.4)
@@ -451,18 +451,18 @@ class RocketView(discord.ui.View):
                 await self.message.edit(embed=embed, view=view)
         except discord.HTTPException:
             pass
-    @discord.ui.button(label="cash out", emoji="💰", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="eject", emoji="🪂", style=discord.ButtonStyle.success)
     async def cash_btn(self, button, interaction):
         async with self.lock:
             if self.done:
                 return await interaction.response.defer()
             await interaction.response.defer()
-            await self._cash(None, "💰 cashed out")
+            await self._cash(None, "🪂 ejected")
     async def _cash(self, interaction, why):
         self.done = True
         net, bal = await self.kit.payout(self.space, self.member, self.amount, int(self.amount * self.mult), 'rocket')
-        await self._edit(self.render(f"{why} at **{self.mult:.2f}x** (it would have crashed at {self.crash:.2f}x) · "
-                                     f"profit {self.kit.chips(net)} · wallet {self.kit.chips(bal)}"), None)
+        await self._edit(self.render(f"{why} at **{self.mult:.2f}x** (it was going to blow at {self.crash:.2f}x) · "
+                                     f"+{self.kit.chips(net)} · wallet {self.kit.chips(bal)}"), None)
         self.stop()
 
 
@@ -478,16 +478,16 @@ class TTTChallenge(discord.ui.View):
     @discord.ui.button(label="accept", emoji="✅", style=discord.ButtonStyle.success)
     async def accept(self, button, interaction):
         if interaction.user.id != self.p2.id:
-            return await interaction.response.send_message("this challenge isn't for you", ephemeral=True)
+            return await interaction.response.send_message("nobody challenged you, sit down", ephemeral=True)
         if self.answered:
             return await interaction.response.defer()
         self.answered = True
         kit = self.cog.kit
         if not await self.cog.try_deduct(self.space, self.p1, self.amount):
-            return await interaction.response.edit_message(content=f"{self.p1.mention} can't cover the bet anymore - cancelled", view=None)
+            return await interaction.response.edit_message(content=f"{self.p1.mention} went broke before the game started. off", view=None)
         if not await self.cog.try_deduct(self.space, self.p2, self.amount):
             await kit.credit(self.space, self.p1, self.amount)
-            return await interaction.response.edit_message(content=f"{self.p2.mention} can't cover the bet - cancelled", view=None)
+            return await interaction.response.edit_message(content=f"{self.p2.mention} can't cover it. off", view=None)
         game = TTTGame(kit, self.space, self.p1, self.p2, self.amount)
         await interaction.response.edit_message(content=game.header(), view=game)
         game.message = self.message
@@ -495,15 +495,15 @@ class TTTChallenge(discord.ui.View):
     @discord.ui.button(label='decline', emoji='✖️', style=discord.ButtonStyle.danger)
     async def decline(self, button, interaction):
         if interaction.user.id != self.p2.id:
-            return await interaction.response.send_message("this challenge isn't for you", ephemeral=True)
+            return await interaction.response.send_message("nobody challenged you, sit down", ephemeral=True)
         self.answered = True
-        await interaction.response.edit_message(content=f"{self.p2.display_name} declined.", view=None)
+        await interaction.response.edit_message(content=f"🐔 {self.p2.display_name} said no. bawk.", view=None)
         self.stop()
 
     async def on_timeout(self):
         if not self.answered and self.message:
             try:
-                await self.message.edit(content='challenge expired', view=None)
+                await self.message.edit(content='🦗 no answer. challenge is dead', view=None)
             except discord.HTTPException:
                 pass
 
@@ -524,7 +524,7 @@ class TTTGame(discord.ui.View):
     def mark(self, member):
         return "❌" if member.id == self.p1.id else "⭕"
     def header(self, extra=""):
-        return (f"**tic-tac-toe** · {self.p1.mention} ❌ vs ⭕ {self.p2.mention} · pot {self.kit.chips(self.amount * 2)}\n"
+        return (f"**tic-tac-toe for money** · {self.p1.mention} ❌ vs ⭕ {self.p2.mention} · pot {self.kit.chips(self.amount * 2)}\n"
                 + (extra or f"{self.turn.mention}'s turn ({self.mark(self.turn)})"))
     def winner(self):
         for a, b, c in TTT_LINES:
@@ -537,11 +537,11 @@ class TTTGame(discord.ui.View):
                 if self.done:
                     return await interaction.response.defer()
                 if interaction.user.id not in (self.p1.id, self.p2.id):
-                    return await interaction.response.send_message("you're not in this game", ephemeral=True)
+                    return await interaction.response.send_message("you're not playing, spectator", ephemeral=True)
                 if interaction.user.id != self.turn.id:
-                    return await interaction.response.send_message("not your turn", ephemeral=True)
+                    return await interaction.response.send_message("wait your turn", ephemeral=True)
                 if self.board[i]:
-                    return await interaction.response.send_message("that square's taken", ephemeral=True)
+                    return await interaction.response.send_message("someone's already there, genius", ephemeral=True)
                 self.board[i] = self.turn.id
                 button.label = None
                 button.emoji = self.mark(self.turn)
@@ -561,11 +561,11 @@ class TTTGame(discord.ui.View):
         if w == "draw":
             await self.kit.payout(self.space, self.p1, self.amount, self.amount, "tictactoe")
             await self.kit.payout(self.space, self.p2, self.amount, self.amount, 'tictactoe')
-            return "🤝 draw - both bets refunded"
+            return "🤝 draw. everyone gets their money back, nobody's happy"
         win, lose = (self.p1, self.p2) if w == self.p1.id else (self.p2, self.p1)
         net, _ = await self.kit.payout(self.space, win, self.amount, self.amount * 2, "tictactoe")
         await self.kit.payout(self.space, lose, self.amount, 0, "tictactoe")
-        return f"🏆 {win.mention} wins {self.kit.chips(net)}!"
+        return f"🏆 {win.mention} takes the pot, +{self.kit.chips(net)}. {lose.mention}, it's tic-tac-toe. come on"
     async def on_timeout(self):
         async with self.lock:
             if self.done:
@@ -575,19 +575,23 @@ class TTTGame(discord.ui.View):
             text = await self._settle(w)
             if self.message:
                 try:
-                    await self.message.edit(content=self.header(f"⏱️ {self.turn.mention} took too long. {text}"), view=None)
+                    await self.message.edit(content=self.header(f"⏱️ {self.turn.mention} fell asleep and forfeits. {text}"), view=None)
                 except discord.HTTPException:
                     pass
 
 HEIST_LINES_WIN = [
     "the crew slipped past the lasers and cleaned out the vault 💎",
-    "the getaway driver hit every green light 🚗💨",
-    'the hacker looped the cameras and nobody saw a thing 📹',
+    "the getaway driver hit every green light and only ran over one mailbox 🚗💨",
+    'the hacker looped the cameras with a video of the guard\'s cat 📹',
+    "the security guard was asleep. he's getting fired tomorrow 😴",
+    "you walked in, said \"I'm with maintenance\", and walked out with the money 🧰",
 ]
 HEIST_LINES_LOSE = [
-    "someone tripped the silent alarm 🚨",
-    "the vault was a decoy full of monopoly money 🎲",
-    "the getaway car wouldn't start 🚗💀",
+    "someone sneezed in the vault and tripped every alarm in the building 🚨",
+    "the vault was a decoy full of Monopoly money 🎲",
+    "the getaway car wouldn't start. it's a 2003 Kia 🚗💀",
+    "the inside man was a cop. it's always the inside man 👮",
+    "someone posted the plan in a group chat 📱",
 ]
 
 def heist_chance(crew):
@@ -604,23 +608,23 @@ class HeistLobby(discord.ui.View):
     def render(self, footer=""):
         n = len(self.crew)
         e = discord.Embed(title="💰 Heist", color=0xF5C542,
-                          description=f"{self.leader.mention} is planning a heist. entry: {self.cog.kit.chips(self.amount)}\n"
+                          description=f"{self.leader.mention} is putting a crew together. buy-in: {self.cog.kit.chips(self.amount)}\n"
                                       f"crew: {', '.join(m.mention for m in self.crew)}\n\n"
-                                      f"success chance: **{int(heist_chance(n) * 100)}%** · payout: **{EDGE / heist_chance(n):.2f}x** each"
+                                      f"odds of pulling it off: **{int(heist_chance(n) * 100)}%** · cut: **{EDGE / heist_chance(n):.2f}x** each. more crew, better odds"
                                       + (f"\n\n{footer}" if footer else ""))
         return e
-    @discord.ui.button(label="join the crew", emoji="🕶️", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="I'm in", emoji="🕶️", style=discord.ButtonStyle.primary)
     async def join(self, button, interaction):
         if self.closed:
-            return await interaction.response.send_message("too late, they already left", ephemeral=True)
+            return await interaction.response.send_message("too late, the van already left", ephemeral=True)
         if any(m.id == interaction.user.id for m in self.crew):
-            return await interaction.response.send_message("you're already in", ephemeral=True)
+            return await interaction.response.send_message("you're already in. calm down", ephemeral=True)
         if len(self.crew) >= 10:
-            return await interaction.response.send_message("crew's full", ephemeral=True)
+            return await interaction.response.send_message("van's full", ephemeral=True)
         if self.cog.kit.c.is_banned(interaction.user, self.space):
-            return await interaction.response.send_message("you're banned from gambling here", ephemeral=True)
+            return await interaction.response.send_message("the house banned you. you know what you did", ephemeral=True)
         if not await self.cog.try_deduct(self.space, interaction.user, self.amount):
-            return await interaction.response.send_message("you can't cover the entry", ephemeral=True)
+            return await interaction.response.send_message("you can't afford the buy-in. the crew doesn't carry passengers", ephemeral=True)
         self.crew.append(interaction.user)
         await interaction.response.edit_message(embed=self.render(), view=self)
     async def run(self, seconds):
@@ -643,7 +647,7 @@ class HeistLobby(discord.ui.View):
         else:
             for m in self.crew:
                 await kit.payout(self.space, m, self.amount, 0, "heist")
-            footer = f"❌ {random.choice(HEIST_LINES_LOSE)} - everyone lost their entry"
+            footer = f"❌ {random.choice(HEIST_LINES_LOSE)}. everybody's buy-in is gone"
         if self.message:
             try:
                 await self.message.edit(embed=self.render(footer), view=None)
@@ -672,12 +676,12 @@ def roll_craps(amount, side):
             if x == 7:
                 res = "dont"
                 break
-    text = "rolls: " + " → ".join(rolls[:12]) + (" …" if len(rolls) > 12 else "")
+    text = "the shooter rolls: " + " → ".join(rolls[:12]) + (" …" if len(rolls) > 12 else "")
     if side == "pass":
-        return (amount * 2 if res == "pass" else 0), text + f"\n{'pass line wins' if res == 'pass' else 'seven out / craps'}"
+        return (amount * 2 if res == "pass" else 0), text + f"\n{'winner winner, the pass line pays' if res == 'pass' else 'seven out. the table groans'}"
     if res == "bar12":
-        return amount, text + "\n12 on the come out - don't pass pushes"
-    return (amount * 2 if res == "dont" else 0), text + f"\n{'don’t pass wins' if res == 'dont' else 'shooter made it'}"
+        return amount, text + "\nboxcars on the come out. don't pass pushes"
+    return (amount * 2 if res == "dont" else 0), text + f"\n{'the shooter craps out and you, the dark side, get paid' if res == 'dont' else 'the shooter hit, the dark side loses'}"
 
 
 def tc_rank(hand):
@@ -710,9 +714,9 @@ def roll_threecard(amount):
     (ys, yn), (ds, dn) = tc_rank(you), tc_rank(dealer)
     text = f"you {' '.join(card_str(c) for c in you)} ({yn})\ndealer {' '.join(card_str(c) for c in dealer)} ({dn})"
     if ys > ds:
-        return amount * TC_BONUS.get(yn, 1.86), text + ("\n**bonus hand!**" if yn in TC_BONUS else "")
+        return amount * TC_BONUS.get(yn, 1.86), text + ("\n**bonus hand!** the dealer is visibly upset" if yn in TC_BONUS else "")
     if ys == ds:
-        return amount, text + "\ntie - push"
+        return amount, text + "\nsame hand. push"
     return 0, text
 
 
@@ -736,7 +740,7 @@ def roll_bingo(amount):
                 n = card[c][r]
                 cells.append(f"[{n:>2}]" if n in drawn else f" {n:>2} ")
         rows.append("".join(cells))
-    text = "```\n  B   I   N   G   O\n" + "\n".join(rows) + f"\n```{BINGO_DRAWS} balls drawn · **{lines}** line{'s' if lines != 1 else ''}"
+    text = "```\n  B   I   N   G   O\n" + "\n".join(rows) + f"\n```{BINGO_DRAWS} balls out · **{lines}** line{'s' if lines != 1 else ''}" + (". the old ladies are furious" if lines >= 2 else "")
     return amount * BINGO_PAY.get(min(lines, 4), 200), text
 
 
@@ -753,8 +757,8 @@ class PenaltyView(discord.ui.View):
             self.add_item(b)
 
     def render(self, footer=""):
-        e = discord.Embed(title="⚽ Penalty", color=0x51CF66,
-                          description="pick a corner. keeper guesses wrong → **1.44x**\n\n🥅\n🧤\n\n⚽" + (f"\n\n{footer}" if footer else ""))
+        e = discord.Embed(title="⚽ Penalty Kick", color=0x51CF66,
+                          description="pick a spot. keeper dives the wrong way, you get **1.44x**\n\n🥅\n🧤\n\n⚽" + (f"\n\n{footer}" if footer else ""))
         e.set_footer(text=f"bet {self.amount:,}")
         return e
 
@@ -768,8 +772,9 @@ class PenaltyView(discord.ui.View):
                 dive = next(x for x in ("left", "middle", "right") if x != side)
             goal = dive != side
             net, bal = await self.kit.payout(self.space, self.member, self.amount, int(self.amount * 1.44) if goal else 0, "penalty")
-            txt = (f"you went **{side}**, keeper dived **{dive}** - " +
-                   (f"⚽ GOAL! +{self.kit.chips(net)}" if goal else "🧤 saved. unlucky") + f" · wallet {self.kit.chips(bal)}")
+            txt = (f"you went **{side}**, keeper went **{dive}**. " +
+                   (f"⚽ GOOOAL. +{self.kit.chips(net)}" if goal else random.choice(["🧤 saved. the keeper is laughing at you",
+                                                                                   "🧤 saved. you kicked it right at him"])) + f" · wallet {self.kit.chips(bal)}")
             await interaction.response.edit_message(embed=self.render(txt), view=None)
         return cb
 
@@ -779,7 +784,7 @@ class PenaltyView(discord.ui.View):
             await self.kit.payout(self.space, self.member, self.amount, self.amount)
             if self.message:
                 try:
-                    await self.message.edit(embed=self.render("ran out of time - bet refunded"), view=None)
+                    await self.message.edit(embed=self.render("you never kicked. bet refunded"), view=None)
                 except discord.HTTPException:
                     pass
 
@@ -815,7 +820,7 @@ class DoorsView(discord.ui.View):
             else:
                 row.append("🚪")
         e = discord.Embed(title="🚪 Doors", color=0xFFA94D,
-                          description="one door has the money. find it → **1.44x**\n\n" + "   ".join(row) + (f"\n\n{footer}" if footer else ""))
+                          description="money behind one door, goats behind the rest. find the money, **1.44x**\n\n" + "   ".join(row) + (f"\n\n{footer}" if footer else ""))
         e.set_footer(text=f"bet {self.amount:,}")
         return e
 
@@ -835,7 +840,7 @@ class DoorsView(discord.ui.View):
             swap.callback = self._final(other)
             self.add_item(stay)
             self.add_item(swap)
-            await interaction.response.edit_message(embed=self.render(f"door {self.opened} is a goat 🐐. stay or switch?"), view=self)
+            await interaction.response.edit_message(embed=self.render(f"door {self.opened} is a goat 🐐. now: trust your gut or do the math?"), view=self)
         return cb
 
     def _final(self, d):
@@ -846,7 +851,7 @@ class DoorsView(discord.ui.View):
             won = d == self.prize
             net, bal = await self.kit.payout(self.space, self.member, self.amount, int(self.amount * 1.44) if won else 0, "doors")
             await interaction.response.edit_message(
-                embed=self.render((f"door {d} - 💰 +{self.kit.chips(net)}" if won else f"door {d} - goat 🐐") + f" · wallet {self.kit.chips(bal)}"),
+                embed=self.render((f"door {d}: 💰 +{self.kit.chips(net)}" if won else f"door {d}: a goat 🐐. congrats on your goat") + f" · wallet {self.kit.chips(bal)}"),
                 view=None)
         return cb
 
@@ -856,7 +861,7 @@ class DoorsView(discord.ui.View):
             await self.kit.payout(self.space, self.member, self.amount, self.amount)
             if self.message:
                 try:
-                    await self.message.edit(embed=self.render("timed out - bet refunded"), view=None)
+                    await self.message.edit(embed=self.render("you just stood in the hallway. bet refunded"), view=None)
                 except discord.HTTPException:
                     pass
 
@@ -868,16 +873,16 @@ class C4Challenge(TTTChallenge):
     @discord.ui.button(label="accept", emoji="✅", style=discord.ButtonStyle.success)
     async def accept(self, button, interaction):
         if interaction.user.id != self.p2.id:
-            return await interaction.response.send_message("this challenge isn't for you", ephemeral=True)
+            return await interaction.response.send_message("nobody challenged you, sit down", ephemeral=True)
         if self.answered:
             return await interaction.response.defer()
         self.answered = True
         kit = self.cog.kit
         if not await self.cog.try_deduct(self.space, self.p1, self.amount):
-            return await interaction.response.edit_message(content=f"{self.p1.mention} can't cover the bet anymore", view=None)
+            return await interaction.response.edit_message(content=f"{self.p1.mention} went broke before the game started. off", view=None)
         if not await self.cog.try_deduct(self.space, self.p2, self.amount):
             await kit.credit(self.space, self.p1, self.amount)
-            return await interaction.response.edit_message(content=f"{self.p2.mention} can't cover the bet", view=None)
+            return await interaction.response.edit_message(content=f"{self.p2.mention} can't cover it. off", view=None)
         game = C4Game(kit, self.space, self.p1, self.p2, self.amount)
         await interaction.response.edit_message(content=game.header(), view=game)
         game.message = self.message
@@ -903,7 +908,7 @@ class C4Game(discord.ui.View):
 
     def header(self, extra=""):
         board = "\n".join("".join("⚫🔴🟡"[v] for v in row) for row in self.grid) + "\n1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣"
-        return (f"**connect 4** · {self.p1.mention} 🔴 vs 🟡 {self.p2.mention} · pot {self.kit.chips(self.amount * 2)}\n{board}\n"
+        return (f"**connect 4 for money** · {self.p1.mention} 🔴 vs 🟡 {self.p2.mention} · pot {self.kit.chips(self.amount * 2)}\n{board}\n"
                 + (extra or f"{self.turn.mention}'s turn ({'🔴' if self.piece(self.turn) == 1 else '🟡'})"))
 
     def won(self, v):
@@ -923,12 +928,12 @@ class C4Game(discord.ui.View):
                 if self.done:
                     return await interaction.response.defer()
                 if interaction.user.id not in (self.p1.id, self.p2.id):
-                    return await interaction.response.send_message("you're not in this game", ephemeral=True)
+                    return await interaction.response.send_message("you're not playing, spectator", ephemeral=True)
                 if interaction.user.id != self.turn.id:
-                    return await interaction.response.send_message("not your turn", ephemeral=True)
+                    return await interaction.response.send_message("wait your turn", ephemeral=True)
                 row = next((r for r in range(C4_H - 1, -1, -1) if self.grid[r][col] == 0), None)
                 if row is None:
-                    return await interaction.response.send_message("that column's full", ephemeral=True)
+                    return await interaction.response.send_message("column's full. look at the board", ephemeral=True)
                 v = self.piece(self.turn)
                 self.grid[row][col] = v
                 if self.won(v):
@@ -936,12 +941,12 @@ class C4Game(discord.ui.View):
                     win, lose = (self.p1, self.p2) if v == 1 else (self.p2, self.p1)
                     net, _ = await self.kit.payout(self.space, win, self.amount, self.amount * 2, "connect4")
                     await self.kit.payout(self.space, lose, self.amount, 0, "connect4")
-                    return await interaction.response.edit_message(content=self.header(f"🏆 {win.mention} connects four and takes {self.kit.chips(net)}!"), view=None)
+                    return await interaction.response.edit_message(content=self.header(f"🏆 four in a row. {win.mention} takes the pot, +{self.kit.chips(net)}. {lose.mention} is gonna be thinking about this one"), view=None)
                 if all(self.grid[0][c] for c in range(C4_W)):
                     self.done = True
                     await self.kit.payout(self.space, self.p1, self.amount, self.amount, "connect4")
                     await self.kit.payout(self.space, self.p2, self.amount, self.amount, "connect4")
-                    return await interaction.response.edit_message(content=self.header("🤝 board's full - bets refunded"), view=None)
+                    return await interaction.response.edit_message(content=self.header("🤝 board's full and nobody won. money back, everyone go home"), view=None)
                 self.turn = self.p2 if self.turn.id == self.p1.id else self.p1
                 await interaction.response.edit_message(content=self.header(), view=self)
         return cb
@@ -956,13 +961,13 @@ class C4Game(discord.ui.View):
             await self.kit.payout(self.space, self.turn, self.amount, 0, "connect4")
             if self.message:
                 try:
-                    await self.message.edit(content=self.header(f"⏱️ {self.turn.mention} took too long - {win.mention} wins {self.kit.chips(net)}"), view=None)
+                    await self.message.edit(content=self.header(f"⏱️ {self.turn.mention} rage quit or fell asleep. either way {win.mention} gets {self.kit.chips(net)}"), view=None)
                 except discord.HTTPException:
                     pass
 
 
 class GamesPlus(commands.Cog):
-    play = discord.SlashCommandGroup("play", "the newer casino games")
+    play = discord.SlashCommandGroup("play", "the back room. more games, worse decisions")
 
     def __init__(self, bot):
         self.bot = bot
@@ -983,9 +988,9 @@ class GamesPlus(commands.Cog):
         if amt is None:
             return
         if cup not in (1, 2, 3):
-            return await self.kit.reply(ctx, content='pick cup 1, 2, or 3', ephemeral=True)
+            return await self.kit.reply(ctx, content='three cups. pick 1, 2 or 3', ephemeral=True)
         await self.kit.instant(ctx, amt, "cups", lambda: roll_cups(amt, cup))
-    @play.command(name="cups", description="find the ball under one of 3 cups - 2.88x")
+    @play.command(name="cups", description="street hustler's cups. find the ball, 2.88x")
     async def cups(self, ctx, amount: Option(str, "bet (or 'all')"), cup: Option(int, "which cup", choices=[1, 2, 3])):
         await self._cups(ctx, amount, cup)
     @commands.command(name="cups", aliases=["shell"])
@@ -998,10 +1003,10 @@ class GamesPlus(commands.Cog):
             return
         side = side.lower()
         if side not in ('dragon', 'tiger', 'tie'):
-            return await self.kit.reply(ctx, content="pick dragon, tiger, or tie", ephemeral=True)
+            return await self.kit.reply(ctx, content="dragon, tiger or tie. that's the whole menu", ephemeral=True)
         await self.kit.instant(ctx, amt, "dragontiger", lambda: roll_dragontiger(amt, side))
 
-    @play.command(name="dragontiger", description="one card each, higher wins - 2x, tie pays 12.5x")
+    @play.command(name="dragontiger", description="one card each side, high card wins 2x. call the tie for 12.5x")
     async def dragontiger(self, ctx, amount: Option(str, "bet (or 'all')"), side: Option(str, "pick one", choices=["dragon", "tiger", "tie"])):
         await self._dragontiger(ctx, amount, side)
 
@@ -1014,9 +1019,9 @@ class GamesPlus(commands.Cog):
             return
         bet = bet.lower()
         if bet not in ("big", "small", "odd", "even", "triple"):
-            return await self.kit.reply(ctx, content="bet big, small, odd, even, or triple", ephemeral=True)
+            return await self.kit.reply(ctx, content="big, small, odd, even or triple. pick one", ephemeral=True)
         await self.kit.instant(ctx, amt, "sicbo", lambda: roll_sicbo(amt, bet))
-    @play.command(name='sicbo', description='three dice - big/small/odd/even pay 2x, any triple pays 35x')
+    @play.command(name='sicbo', description='three dice. big/small/odd/even pay 2x, trips pay 35x')
     async def sicbo(self, ctx, amount: Option(str, "bet (or 'all')"),
                     bet: Option(str, 'what to bet on', choices=['big', 'small', 'odd', 'even', 'triple'])):
         await self._sicbo(ctx, amount, bet)
@@ -1030,9 +1035,9 @@ class GamesPlus(commands.Cog):
             return
         bet = bet.lower()
         if bet not in ("under", "over", "seven"):
-            return await self.kit.reply(ctx, content="bet under, over, or seven", ephemeral=True)
+            return await self.kit.reply(ctx, content="under, over or seven. it's not complicated", ephemeral=True)
         await self.kit.instant(ctx, amt, "sevens", lambda: roll_sevens(amt, bet))
-    @play.command(name='sevens', description='two dice: under 7 / over 7 pay 2.3x, exactly 7 pays 5.75x')
+    @play.command(name='sevens', description='two dice. under or over 7 pays 2.3x, a straight 7 pays 5.75x')
     async def sevens(self, ctx, amount: Option(str, "bet (or 'all')"), bet: Option(str, "pick one", choices=["under", "over", "seven"])):
         await self._sevens(ctx, amount, bet)
 
@@ -1045,10 +1050,10 @@ class GamesPlus(commands.Cog):
         if amt is None:
             return
         if not 1 <= bullets <= 5:
-            return await self.kit.reply(ctx, content='load 1 to 5 bullets', ephemeral=True)
+            return await self.kit.reply(ctx, content='1 to 5 bullets. six is just a gun', ephemeral=True)
         await self.kit.instant(ctx, amt, 'revolver', lambda: roll_revolver(amt, bullets))
 
-    @play.command(name='revolver', description='load 1-5 bullets, more bullets = bigger payout if you survive')
+    @play.command(name='revolver', description='load 1-5 bullets and pull. more lead, more money, if you live')
     async def revolver(self, ctx, amount: Option(str, "bet (or 'all')"), bullets: Option(int, "1-5", min_value=1, max_value=5)):
         await self._revolver(ctx, amount, bullets)
     @commands.command(name="revolver", aliases=["rr"])
@@ -1059,9 +1064,9 @@ class GamesPlus(commands.Cog):
         if amt is None:
             return
         if not 1 <= pick <= 5:
-            return await self.kit.reply(ctx, content='pick a chest from 1 to 5', ephemeral=True)
+            return await self.kit.reply(ctx, content='boxes go 1 to 5. pick one', ephemeral=True)
         await self.kit.instant(ctx, amt, "chests", lambda: roll_chests(amt, pick))
-    @play.command(name='chests', description='open 1 of 5 chests - 0x, 0.4x, 1x, 1.5x or 1.9x inside')
+    @play.command(name='chests', description='5 mystery boxes: 0x, 0.4x, 1x, 1.5x, 1.9x. one is yours')
     async def chests(self, ctx, amount: Option(str, "bet (or 'all')"), chest: Option(int, "1-5", min_value=1, max_value=5)):
         await self._chests(ctx, amount, chest)
     @commands.command(name="chests", aliases=["chest"])
@@ -1073,7 +1078,7 @@ class GamesPlus(commands.Cog):
         if amt is None:
             return
         await self.kit.instant(ctx, amt, "diceduel", lambda: roll_diceduel(amt))
-    @play.command(name="diceduel", description="2 dice vs the house's 2 dice - higher wins 1.92x, tie pushes")
+    @play.command(name="diceduel", description="your 2 dice vs the house's 2. higher wins 1.92x, ties push")
     async def diceduel(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._diceduel(ctx, amount)
 
@@ -1086,9 +1091,9 @@ class GamesPlus(commands.Cog):
             return
         kind, value = parse_cardguess(guess)
         if kind is None:
-            return await self.kit.reply(ctx, content='guess a color (red/black), a suit (hearts...), or a rank (A, 2-10, J, Q, K)', ephemeral=True)
+            return await self.kit.reply(ctx, content='say a color (red/black), a suit (hearts, spades...) or a rank (A, 2-10, J, Q, K). words, please', ephemeral=True)
         await self.kit.instant(ctx, amt, "cardguess", lambda: roll_cardguess(amt, kind, value))
-    @play.command(name='cardguess', description='guess the card: color 1.92x, suit 3.84x, exact rank 12.5x')
+    @play.command(name='cardguess', description='name the card. color 1.92x, suit 3.84x, exact rank 12.5x')
     async def cardguess(self, ctx, amount: Option(str, "bet (or 'all')"),
                         guess: Option(str, 'red / black / hearts / spades... / A, 2-10, J, Q, K')):
         await self._cardguess(ctx, amount, guess)
@@ -1100,9 +1105,9 @@ class GamesPlus(commands.Cog):
         if amt is None:
             return
         if not 2 <= under <= 95:
-            return await self.kit.reply(ctx, content="target has to be between 2 and 95", ephemeral=True)
+            return await self.kit.reply(ctx, content="the line goes from 2 to 95. stay inside it", ephemeral=True)
         await self.kit.instant(ctx, amt, "target", lambda: roll_target(amt, under))
-    @play.command(name='target', description='roll 0-100, win if it lands under your target - lower target, bigger payout')
+    @play.command(name='target', description='roll 0-100 and land under your line. lower line, fatter payout')
     async def target(self, ctx, amount: Option(str, "bet (or 'all')"), under: Option(int, "2-95", min_value=2, max_value=95)):
         await self._target(ctx, amount, under)
     @commands.command(name="target", aliases=["under"])
@@ -1122,23 +1127,23 @@ class GamesPlus(commands.Cog):
     async def _towers(self, ctx, raw, mode):
         mode = (mode or "medium").lower()
         if mode not in TOWER_MODES:
-            return await self.kit.reply(ctx, content="mode is easy, medium, or hard", ephemeral=True)
+            return await self.kit.reply(ctx, content="easy, medium or hard. pick your poison", ephemeral=True)
         await self._start_view(ctx, raw, lambda s, a: TowersView(self.kit, s, ctx.author, a, mode))
-    @play.command(name="towers", description="climb 8 floors picking safe tiles, cash out whenever")
+    @play.command(name="towers", description="climb 8 floors without stepping on a bomb. climb down whenever")
     async def towers(self, ctx, amount: Option(str, "bet (or 'all')"),
                      mode: Option(str, "difficulty", choices=list(TOWER_MODES), required=False) = "medium"):
         await self._towers(ctx, amount, mode)
     @commands.command(name='towers', aliases=['tower'])
     async def towers_cmd(self, ctx, amount: str, mode: str = "medium"):
         await self._towers(ctx, amount, mode)
-    @play.command(name="balloon", description="pump the balloon for a bigger multiplier - cash out before it pops")
+    @play.command(name="balloon", description="keep pumping, keep winning, until it blows up in your face")
     async def balloon(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._start_view(ctx, amount, lambda s, a: BalloonView(self.kit, s, ctx.author, a))
     @commands.command(name='balloon', aliases=['pump'])
     async def balloon_cmd(self, ctx, amount: str):
         await self._start_view(ctx, amount, lambda s, a: BalloonView(self.kit, s, ctx.author, a))
 
-    @play.command(name='videopoker', description='jacks-or-better video poker: hold, draw, get paid')
+    @play.command(name='videopoker', description='jacks or better, like the machine at the airport bar')
     async def videopoker(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._start_view(ctx, amount, lambda s, a: VideoPokerView(self.kit, s, ctx.author, a))
 
@@ -1147,14 +1152,14 @@ class GamesPlus(commands.Cog):
         await self._start_view(ctx, amount, lambda s, a: VideoPokerView(self.kit, s, ctx.author, a))
     async def _rocket(self, ctx, raw, auto):
         if auto is not None and auto < 1.01:
-            return await self.kit.reply(ctx, content='auto cash-out has to be at least 1.01x', ephemeral=True)
+            return await self.kit.reply(ctx, content='autopilot needs to be at least 1.01x', ephemeral=True)
         view = await self._start_view(ctx, raw, lambda s, a: RocketView(self.kit, s, ctx.author, a, auto))
         if view:
             asyncio.create_task(view.fly())
 
-    @play.command(name="rocket", description="live crash - watch the multiplier climb, hit cash out before it blows")
+    @play.command(name="rocket", description="strap in and watch the number climb. eject before it blows")
     async def rocket(self, ctx, amount: Option(str, "bet (or 'all')"),
-                     auto: Option(float, "optional auto cash-out multiplier", required=False, min_value=1.01) = None):
+                     auto: Option(float, "bail out automatically at this multiplier", required=False, min_value=1.01) = None):
         await self._rocket(ctx, amount, auto)
 
     @commands.command(name="rocket")
@@ -1162,23 +1167,23 @@ class GamesPlus(commands.Cog):
         await self._rocket(ctx, amount, auto)
     async def _tictactoe(self, ctx, opponent, raw):
         if not ctx.guild:
-            return await self.kit.reply(ctx, content="tic-tac-toe needs a server", ephemeral=True)
+            return await self.kit.reply(ctx, content="tic-tac-toe for money needs a server, not a DM", ephemeral=True)
         if opponent.bot or opponent.id == ctx.author.id:
-            return await self.kit.reply(ctx, content='pick a real opponent', ephemeral=True)
+            return await self.kit.reply(ctx, content='pick a real person. not a bot, not yourself', ephemeral=True)
         amt = await self._amount(ctx, raw)
         if amt is None:
             return
         space = ctx.guild
         for m in (ctx.author, opponent):
             if self.kit.c.is_banned(m, space):
-                return await self.kit.reply(ctx, content=f"{m.display_name} is banned from gambling here", ephemeral=True)
+                return await self.kit.reply(ctx, content=f"{m.display_name} is banned from the tables", ephemeral=True)
         if await self.kit.balance(space, ctx.author) < amt:
-            return await self.kit.reply(ctx, content="you don't have that many chips", ephemeral=True)
+            return await self.kit.reply(ctx, content="you don't have that kind of money", ephemeral=True)
         view = TTTChallenge(self, space, ctx.author, opponent, amt)
-        await self.kit.reply(ctx, content=f"{opponent.mention} - {ctx.author.mention} challenges you to tic-tac-toe for "
-                                          f"{self.kit.chips(amt)} each. winner takes the pot.", view=view)
+        await self.kit.reply(ctx, content=f"{opponent.mention} - {ctx.author.mention} wants to play tic-tac-toe for "
+                                          f"{self.kit.chips(amt)} each. yes, for real money. winner takes the pot.", view=view)
 
-    @play.command(name='tictactoe', description='challenge someone to tic-tac-toe for chips')
+    @play.command(name='tictactoe', description='bet real chips on a children\'s game')
     async def tictactoe(self, ctx, opponent: Option(discord.Member, "who to play"), amount: Option(str, "wager each")):
         await self._tictactoe(ctx, opponent, amount)
 
@@ -1188,13 +1193,13 @@ class GamesPlus(commands.Cog):
 
     async def _heist(self, ctx, raw):
         if not ctx.guild:
-            return await self.kit.reply(ctx, content="heists need a server full of accomplices", ephemeral=True)
+            return await self.kit.reply(ctx, content="you can't rob a bank from your DMs. heists need a server", ephemeral=True)
         seconds = 45
         view = await self._start_view(ctx, raw, lambda s, a: HeistLobby(self, s, ctx.author, a, seconds))
         if view:
             asyncio.create_task(view.run(seconds))
-    @play.command(name='heist', description='start a heist - others join in 45s, bigger crew = better odds')
-    async def heist(self, ctx, entry: Option(str, 'entry fee everyone pays')):
+    @play.command(name='heist', description='put a crew together. 45s to join, more crew = better odds')
+    async def heist(self, ctx, entry: Option(str, 'buy-in, everyone pays it')):
         await self._heist(ctx, entry)
 
     @commands.command(name="heist")
@@ -1210,7 +1215,7 @@ class GamesPlus(commands.Cog):
         side = "dont" if side.startswith("dont") else "pass"
         await self.kit.instant(ctx, amt, "craps", lambda: roll_craps(amt, side))
 
-    @play.command(name="craps", description="pass line or don't pass - shooter rolls till they hit or seven out")
+    @play.command(name="craps", description="pass line or the dark side. shooter rolls till they hit or seven out")
     async def craps(self, ctx, amount: Option(str, "bet (or 'all')"), side: Option(str, "which side", choices=["pass", "dont pass"], required=False) = "pass"):
         await self._craps(ctx, amount, side)
 
@@ -1223,7 +1228,7 @@ class GamesPlus(commands.Cog):
         if amt is not None:
             await self.kit.instant(ctx, amt, "threecard", lambda: roll_threecard(amt))
 
-    @play.command(name="threecard", description="3 cards vs the dealer's 3 - straights and up pay a bonus")
+    @play.command(name="threecard", description="3 cards vs the dealer's 3. straights and up pay extra")
     async def threecard(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._threecard(ctx, amount)
 
@@ -1236,7 +1241,7 @@ class GamesPlus(commands.Cog):
         if amt is not None:
             await self.kit.instant(ctx, amt, "bingo", lambda: roll_bingo(amt))
 
-    @play.command(name="bingo", description="30 balls on your card - 1 line 5.2x, 2 lines 20x, 3 lines 60x, 4+ 200x")
+    @play.command(name="bingo", description="30 balls, one card, angry old ladies. 1 line 5.2x up to 200x for 4+")
     async def bingo(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._bingo(ctx, amount)
 
@@ -1244,7 +1249,7 @@ class GamesPlus(commands.Cog):
     async def bingo_cmd(self, ctx, amount: str):
         await self._bingo(ctx, amount)
 
-    @play.command(name="penalty", description="pick a corner, beat the keeper - 1.44x")
+    @play.command(name="penalty", description="pick a spot, beat the keeper, 1.44x")
     async def penalty(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._start_view(ctx, amount, lambda s, a: PenaltyView(self.kit, s, ctx.author, a))
 
@@ -1252,7 +1257,7 @@ class GamesPlus(commands.Cog):
     async def penalty_cmd(self, ctx, amount: str):
         await self._start_view(ctx, amount, lambda s, a: PenaltyView(self.kit, s, ctx.author, a))
 
-    @play.command(name="doors", description="3 doors, one has the money - stay or switch? 1.44x")
+    @play.command(name="doors", description="money behind one door, goats behind two. stay or switch, 1.44x")
     async def doors(self, ctx, amount: Option(str, "bet (or 'all')")):
         await self._start_view(ctx, amount, lambda s, a: DoorsView(self.kit, s, ctx.author, a))
 
@@ -1262,22 +1267,22 @@ class GamesPlus(commands.Cog):
 
     async def _connect4(self, ctx, opponent, raw):
         if not ctx.guild:
-            return await self.kit.reply(ctx, content="connect 4 needs a server", ephemeral=True)
+            return await self.kit.reply(ctx, content="connect 4 for money needs a server, not a DM", ephemeral=True)
         if opponent.bot or opponent.id == ctx.author.id:
-            return await self.kit.reply(ctx, content="pick a real opponent", ephemeral=True)
+            return await self.kit.reply(ctx, content="pick a real person. not a bot, not yourself", ephemeral=True)
         amt = await self._amount(ctx, raw)
         if amt is None:
             return
         for m in (ctx.author, opponent):
             if self.kit.c.is_banned(m, ctx.guild):
-                return await self.kit.reply(ctx, content=f"{m.display_name} is banned from gambling here", ephemeral=True)
+                return await self.kit.reply(ctx, content=f"{m.display_name} is banned from the tables", ephemeral=True)
         if await self.kit.balance(ctx.guild, ctx.author) < amt:
-            return await self.kit.reply(ctx, content="you don't have that many chips", ephemeral=True)
+            return await self.kit.reply(ctx, content="you don't have that kind of money", ephemeral=True)
         view = C4Challenge(self, ctx.guild, ctx.author, opponent, amt)
-        await self.kit.reply(ctx, content=f"{opponent.mention} - {ctx.author.mention} wants a game of connect 4 for "
-                                          f"{self.kit.chips(amt)} each. winner takes it all.", view=view)
+        await self.kit.reply(ctx, content=f"{opponent.mention} - {ctx.author.mention} wants to play connect 4 for "
+                                          f"{self.kit.chips(amt)} each. loser has to live with it.", view=view)
 
-    @play.command(name="connect4", description="connect 4 against someone for chips")
+    @play.command(name="connect4", description="connect 4 for money, because why not")
     async def connect4(self, ctx, opponent: Option(discord.Member, "who"), amount: Option(str, "wager each")):
         await self._connect4(ctx, opponent, amount)
 
@@ -1285,7 +1290,7 @@ class GamesPlus(commands.Cog):
     async def connect4_cmd(self, ctx, opponent: discord.Member, amount: str):
         await self._connect4(ctx, opponent, amount)
 
-    @commands.slash_command(name="games", description="every casino game and what it pays")
+    @commands.slash_command(name="games", description="every game on the floor and what it pays")
     async def games(self, ctx):
         await self.kit.reply(ctx, embed=games_embed())
     @commands.command(name='games')
@@ -1293,19 +1298,19 @@ class GamesPlus(commands.Cog):
         await self.kit.reply(ctx, embed=games_embed())
 
 GAME_GUIDE = {
-    '🃏 cards': 'blackjack · baccarat · war · hilo · videopoker · dragontiger · cardguess · threecard',
-    "🎰 slots & spins": "slots · jackpot · wheel · chests · scratch · keno",
+    '🃏 card tables': 'blackjack · baccarat · war · hilo · videopoker · dragontiger · cardguess · threecard',
+    "🎰 machines & spinny things": "slots · jackpot · wheel · chests · scratch · keno",
     '🎲 dice': 'dice · sicbo · sevens · diceduel · target · craps',
-    '🚀 risk it': 'crash · rocket · mines · towers · balloon · plinko · ladder',
-    "🪙 quick bets": "coinflip · rps · cups · revolver · roulette · allin · horserace · bingo · penalty · doors",
-    '⚔️ multiplayer': 'duel · tictactoe · connect4 · heist · lottery',
+    '🚀 greed games': 'crash · rocket · mines · towers · balloon · plinko · ladder',
+    "🪙 quick and stupid": "coinflip · rps · cups · revolver · roulette · allin · horserace · bingo · penalty · doors",
+    '⚔️ ruin a friendship': 'duel · tictactoe · connect4 · heist · lottery',
 }
 
 
 def games_embed():
-    e = discord.Embed(title="🎲 the casino floor", color=0xFF6AD5,
-                      description="every game takes an amount like `250`, `15k`, `1.5m` or `all`.\n"
-                                  'newer games are under `/play` (e.g. `/play towers`) or just `!towers`.')
+    e = discord.Embed(title="🎲 the floor", color=0xFF6AD5,
+                      description="bet `250`, `15k`, `1.5m`, or `all` if you're feeling stupid.\n"
+                                  'the back-room games live under `/play` (like `/play towers`), or just type `!towers`.')
     for k, v in GAME_GUIDE.items():
         e.add_field(name=k, value=v, inline=False)
     return e
