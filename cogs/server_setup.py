@@ -91,7 +91,7 @@ async def update_cfg(guild_id, fn):
 def read_cfg(guild_id):
     return cfgschema.ensure_guild(cfgschema.load_cfg(), guild_id)
 
-CLEAR_KEYS = list(sl.ENABLE_FLAGS) + ["level_channel_id", "announce_channel", "ticket_category_id", "commands_channel"]
+CLEAR_KEYS = list(sl.ENABLE_FLAGS) + ["level_channel_id", "announce_channel", "ticket_category_id", "commands_channel", "updates_channel_id"]
 STYLE_CHOICES = list(sl.STYLES)
 THEME_CHOICES = list(sl.THEMES)
 GAME_CHOICES = ["grouped", "per-game", "none"]
@@ -318,6 +318,10 @@ class ServerSetup(commands.Cog):
             try:
                 await self.add_staff_extras(g)
                 await self.sync_private(g)
+                if await self.add_bot_updates(g):
+                    upd = self.bot.get_cog("Updates")
+                    if upd:
+                        await upd.post_all()
             except Exception as e:
                 print(f"[setup] perm sync failed in {g.name}: {e}")
             await asyncio.sleep(2)
@@ -441,6 +445,51 @@ class ServerSetup(commands.Cog):
             await update_cfg(guild.id, save)
         return len(made)
 
+    async def add_bot_updates(self, guild):
+        cfg = read_cfg(guild.id)
+        cur = cfg.get("updates_channel_id")
+        if "updates_channel_id" in cfg and (cur is None or guild.get_channel(int(cur))):
+            return None
+        if not guild.me.guild_permissions.manage_channels:
+            return None
+        layout = cfg.get("server_layout") or {}
+        cat_id = next((int(c) for c, v in (layout.get("categories") or {}).items() if v.get("key") == "start"), None)
+        cat = guild.get_channel(cat_id) if cat_id else None
+        if cat is None:
+            return None
+        plan = sl.build_plan(layout.get("style") or sl.DEFAULT_STYLE, ["start"], layout.get("game_layout") or "grouped",
+                             layout.get("theme") or sl.DEFAULT_THEME, layout.get("pattern"), layout.get("cat_pattern"))
+        chans = plan[0]["channels"] if plan else []
+        i, ch = next(((i, c) for i, c in enumerate(chans) if c["base"] == "bot-updates"), (None, None))
+        if ch is None:
+            return None
+        over = dict(cat.overwrites)
+        everyone = guild.default_role
+        base = over.get(everyone) or discord.PermissionOverwrite()
+        base.update(send_messages=False, create_public_threads=False, add_reactions=True)
+        over[everyone] = base
+        over[guild.me] = discord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True)
+        try:
+            c = await guild.create_text_channel(ch["name"], category=cat, overwrites=over, reason="bot update posts")
+        except discord.HTTPException as e:
+            print(f"[setup] couldn't make bot-updates in {guild.name}: {e}")
+            return None
+        near = next((guild.get_channel(int(k)) for k, v in (layout.get("channels") or {}).items() if v.get("base") == "server-updates"), None)
+        if near:
+            try:
+                await c.move(after=near)
+            except (discord.HTTPException, TypeError, ValueError):
+                pass
+
+        def save(g):
+            g.setdefault("server_layout", {}).setdefault("channels", {})[str(c.id)] = {
+                "key": ch["key"], "base": ch["base"], "emoji": ch["emoji"], "kind": ch["kind"],
+                "section": "start", "pos": i, "total": len(chans)}
+            g["updates_channel_id"] = str(c.id)
+            g["updates_seen"] = None
+        await update_cfg(guild.id, save)
+        return c
+
     async def ensure_role(self, guild, cfg_key, name, color, perms=None, hoist=False):
         rid = read_cfg(guild.id).get(cfg_key)
         role = guild.get_role(int(rid)) if rid and str(rid).isdigit() else None
@@ -465,7 +514,14 @@ class ServerSetup(commands.Cog):
             if progress:
                 await progress(line)
         try:
-            return await self._build(guild, style, sections, game_layout, theme, pattern, cat_pattern, post_panels, say)
+            out = await self._build(guild, style, sections, game_layout, theme, pattern, cat_pattern, post_panels, say)
+            upd = self.bot.get_cog("Updates")
+            if upd:
+                try:
+                    await upd.post_all()
+                except Exception as e:
+                    print(f"[setup] couldn't post updates in {guild.name}: {e}")
+            return out
         except discord.Forbidden as e:
             return f"❌ Discord refused part of the build (missing permission?): {e}"
         finally:

@@ -113,7 +113,7 @@ def _warn_once(key, action, err):
 
 ENC_PREFIX = "enc1:"
 OWN_KEYS = ("config", "economy", "personal_economy", "warnings", "activity", "settings", "levels",
-            "balance_history", "diag_healthcheck")
+            "balance_history", "diag_healthcheck", "updates")
 _fernet_cache = {}
 
 

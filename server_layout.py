@@ -127,6 +127,7 @@ SECTIONS = [
         {'base': 'rules', 'emoji': '📜', 'readonly': True, 'panel': 'rules'},
         {'base': 'announcements', 'emoji': '📢', 'readonly': True, 'binds': ['announce_channel']},
         {"base": "server-updates", "emoji": "🛠️", "readonly": True},
+        {"base": "bot-updates", "emoji": "🎰", "readonly": True, "binds": ["updates_channel_id"]},
         {"base": "giveaways", "emoji": "🎁", "readonly": True},
         {"base": "roles", "emoji": "🏷️", "readonly": True, "panel": "roles"},
         {"base": "faq", "emoji": "❓", "readonly": True, "panel": "faq"},
