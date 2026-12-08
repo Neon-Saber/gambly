@@ -25,10 +25,37 @@ def pick(item):
     item = vx.OLD_KEYS.get(item, vx.OLD_LABELS.get(item, item))
     if item in vx.ITEMS:
         return item
-    for k, it in vx.ITEMS.items():
-        if it["label"].lower().replace(" ", "_").replace("-", "_") == item:
+    norm = {k: it["label"].lower().replace(" ", "_").replace("-", "_") for k, it in vx.ITEMS.items()}
+    for k, lab in norm.items():
+        if lab == item:
             return k
+    if len(item) >= 3:
+        hits = [k for k, lab in norm.items() if lab.startswith(item)] or [k for k, lab in norm.items() if item in lab]
+        if len(hits) == 1:
+            return hits[0]
     return None
+
+
+def split_buy(text):
+    words = (text or "").split()
+    for n in range(len(words), 0, -1):
+        k = pick(" ".join(words[:n]))
+        if not k:
+            continue
+        rest = words[n:]
+        qty = 1
+        if rest and rest[0].isdigit():
+            qty = int(rest[0])
+            rest = rest[1:]
+        return k, qty, " ".join(rest) or None
+    return None, 1, None
+
+
+async def flavor_auto(ctx):
+    k = pick(ctx.options.get("item") or "")
+    fl = vx.ITEMS[k].get("flavors", []) if k else sorted({f for it in vx.ITEMS.values() for f in it.get("flavors", [])})
+    t = (ctx.value or "").lower()
+    return [f for f in fl if t in f.lower()][:25]
 
 
 def organ_line(n):
@@ -140,7 +167,7 @@ class Vices(commands.Cog):
                           description="it all messes with your stats.\n"
                                       "everything builds a habit, and quitting cold means withdrawal. booze eats your liver, "
                                       "smokes eat your lungs, and if you go too hard too fast you wake up in the hospital.")
-        for kind, label in (("drug", "💊 pills & powder"), ("weed", "🌿 weed"), ("alcohol", "🍺 liquor"), ("smoke", "🚬 cigarettes"),
+        for kind, label in (("drug", "💊 pills & powder"), ("roids", "💉 gear"), ("weed", "🌿 weed"), ("alcohol", "🍺 liquor"), ("smoke", "🚬 cigarettes"),
                             ("vape", "💨 vape shop"), ("pouch", "🫧 nicotine"), ("patch", "🩹 getting clean")):
             lines = []
             for key, it in vx.ITEMS.items():
@@ -154,31 +181,45 @@ class Vices(commands.Cog):
                 if it["strain"] >= 25:
                     cost.append("hits hard")
                 lines.append(f"{it['emoji']} **{it['label']}** · {self.kit.chips(it['price'])}\n"
-                             f"╰ {it['blurb']}" + (f" · *costs you: {', '.join(cost)}*" if cost else ""))
-            if lines:
-                e.add_field(name=f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself", value="\n".join(lines), inline=False)
+                             f"╰ {it['blurb']}" + (f" · *costs you: {', '.join(cost)}*" if cost else "")
+                             + (f"\n╰ *{' · '.join(it['flavors'])}*" if it.get("flavors") else ""))
+            name = f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself"
+            chunk = []
+            for ln in lines:
+                if chunk and len("\n".join(chunk + [ln])) > 1024:
+                    e.add_field(name=name, value="\n".join(chunk), inline=False)
+                    name, chunk = "\u200b", []
+                chunk.append(ln)
+            if chunk:
+                e.add_field(name=name, value="\n".join(chunk), inline=False)
         e.add_field(name="🧠 side effects", value="the more hooked you are, the less each hit does (down to 60%). drugs and smokes "
-                    "take the edge off your stress, then it comes back worse later. buying pills, powder or weed has a small chance "
-                    "the cops are watching: stash seized, fine on top", inline=False)
+                    "take the edge off your stress, then it comes back worse later. gear is hard on your heart and your head. "
+                    "buying pills, powder, gear or weed has a small chance the cops are watching: stash seized, fine on top. "
+                    "pick a vape flavor when you buy, or you get whatever's on the shelf", inline=False)
         e.add_field(name="🏥 treatment", value=f"`/vice rehab` cuts every habit in half and patches your organs up. "
                     f"costs 5% of your wallet ({self.kit.chips(vx.REHAB_MIN)} min, {self.kit.chips(vx.REHAB_CAP)} max) "
                     f"and keeps you clean for {vx.REHAB_SECS // 3600}h whether you like it or not", inline=False)
+        if len(e) > 5800 or len(e.fields) > 25:
+            e.description = e.description[:200]
         e.set_footer(text="/vice buy · /vice use · /vice status · /vice rehab")
         await self.kit.reply(ctx, embed=e)
 
-    async def _buy(self, ctx, item, qty):
+    async def _buy(self, ctx, item, qty, flav=None):
         space = self.c.get_space(ctx)
         if await self.off_reply(ctx, space):
             return
         item = pick(item)
         if not item:
             return await self.kit.reply(ctx, content="the Back Room doesn't carry that. check `/vice shop`", ephemeral=True)
+        fl = vx.flavor(item, flav)
+        if fl is False:
+            return await self.kit.reply(ctx, content=f"**{vx.ITEMS[item]['label']}** comes in: {', '.join(vx.ITEMS[item]['flavors'])}", ephemeral=True)
         if self.c.is_banned(ctx.author, space):
             return await self.kit.reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
         out = {}
 
         def fn(a):
-            out["err"] = vx.buy(a, item, qty)
+            out["err"] = vx.buy(a, item, qty, flav=fl)
             out["bal"] = a["bal"]
             out["have"] = vx.get(a)["inv"].get(item, 0)
         await self.kit.with_account(space, ctx.author, fn)
@@ -192,7 +233,8 @@ class Vices(commands.Cog):
         if out["err"]:
             return await self.kit.reply(ctx, content=out["err"], ephemeral=True)
         self.c.log_event(space.name, f"{ctx.author.display_name} bought {qty}x {item} ({self.kit.chips(it['price'] * qty)})")
-        await self.kit.reply(ctx, content=f"{it['emoji']} your plug slides you {qty}x **{it['label']}** for {self.kit.chips(it['price'] * qty)}. no receipt. "
+        name = f"{it['label']}** ({fl})" if fl else f"{it['label']}**"
+        await self.kit.reply(ctx, content=f"{it['emoji']} your plug slides you {qty}x **{name} for {self.kit.chips(it['price'] * qty)}. no receipt. "
                                           f"you've got {out['have']} now. wallet: {self.kit.chips(out['bal'])}")
 
     async def do_use(self, member, space, item):
@@ -204,6 +246,7 @@ class Vices(commands.Cog):
             v = vx.get(a)
             out["addict"] = v["addict"].get(vx.ITEMS[item]["habit"] or "nicotine", 0)
             out["organs"] = dict(v["organs"])
+            out["flav"] = vx.flavor_of(a, item)
         await self.kit.with_account(space, member, fn)
         if out.get("error"):
             return out["error"]
@@ -226,7 +269,7 @@ class Vices(commands.Cog):
         if out.get("bad_trip"):
             lines = [f"{it['emoji']} **bad trip.** the walls are breathing and they don't like you. -{abs(out['power']) * 100:.0f}% success for {it['mins']}m"]
         else:
-            lines = [f"{it['emoji']} **{it['label']}**: {it['blurb']}."]
+            lines = [f"{it['emoji']} **{it['label']}**" + (f" ({out['flav']})" if out.get("flav") else "") + f": {it['blurb']}."]
         if out.get("weak") and not out.get("bad_trip"):
             lines.append(f"📉 you've built up a tolerance. it only hit about {out['power'] / it['power'] * 100:.0f}% as hard")
         if out["risk"]:
@@ -305,7 +348,9 @@ class Vices(commands.Cog):
         e.add_field(name="your numbers right now", value=(f"luck {shown['luck'] * 100:+.0f}% · earnings x{shown['earn']:.2f} · "
                                              f"beg x{shown['beg']:.2f} · cooldowns x{shown['cd']:.2f}"), inline=False)
         if who == ctx.author:
-            inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {vx.ITEMS[k]['label']} x{n}" for k, n in v["inv"].items() if k in vx.ITEMS)
+            fls = v.get("flav") or {}
+            inv = ", ".join(f"{vx.ITEMS[k]['emoji']} {vx.ITEMS[k]['label']}" + (f" ({fls[k]})" if fls.get(k) else "") + f" x{n}"
+                            for k, n in v["inv"].items() if k in vx.ITEMS)
             e.add_field(name="stash", value=inv or "empty. probably for the best", inline=False)
         mm = md.tick(a, now)
         if not a.get("mind_off"):
@@ -436,8 +481,9 @@ class Vices(commands.Cog):
 
     @vice.command(name="buy", description="buy something you shouldn't")
     async def buy(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES),
-                  amount: Option(int, "how many (1-20)", min_value=1, max_value=20, required=False) = 1):
-        await self._buy(ctx, item, amount)
+                  amount: Option(int, "how many (1-20)", min_value=1, max_value=20, required=False) = 1,
+                  flavor: Option(str, "vape flavor", required=False, autocomplete=flavor_auto) = None):
+        await self._buy(ctx, item, amount, flavor)
 
     @vice.command(name="use", description="hit something from your stash")
     async def use(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES)):
@@ -463,12 +509,13 @@ class Vices(commands.Cog):
     async def vshop_cmd(self, ctx):
         await self._shop(ctx)
 
-    @commands.command(name="vbuy", help="buy something you shouldn't")
-    async def vbuy_cmd(self, ctx, item: str, amount: int = 1):
-        await self._buy(ctx, item, amount)
+    @commands.command(name="vbuy", help="buy something you shouldn't. vbuy <item> [amount] [flavor]")
+    async def vbuy_cmd(self, ctx, *, text: str):
+        item, amount, flav = split_buy(text)
+        await self._buy(ctx, item or text, amount, flav)
 
-    @commands.command(name="vuse", aliases=["drink", "smoke", "vape", "take"], help="hit something from your stash")
-    async def vuse_cmd(self, ctx, item: str):
+    @commands.command(name="vuse", aliases=["drink", "smoke", "vape", "take", "pin"], help="hit something from your stash")
+    async def vuse_cmd(self, ctx, *, item: str):
         await self._use(ctx, item)
 
     @commands.command(name="vstatus", aliases=["health"], help="your habits, liver, lungs and whether you're dead")

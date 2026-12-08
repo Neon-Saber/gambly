@@ -5,15 +5,15 @@ import life
 import mind
 
 ITEMS = {
-    "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Blue Dream", "emoji": "❄️",
+    "frost": {"kind": "drug", "habit": "drug", "price": 600, "label": "Peruvian Flake", "emoji": "❄️",
               "effect": "luck", "power": 0.12, "mins": 30, "addict": 12, "strain": 35,
               "blurb": "+12% on /crime and /rob for 30m. you'll feel invincible. you aren't"},
     "overdrive": {"kind": "drug", "habit": "drug", "price": 900, "label": "Wake-Ups", "emoji": "💊",
                   "effect": "earn", "power": 0.30, "mins": 30, "addict": 15, "strain": 40,
                   "blurb": "+30% from /work, /crime and gathering for 30m. sleep is for the poor"},
-    "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Jolt Gum", "emoji": "⚡",
+    "jitter": {"kind": "drug", "habit": "drug", "price": 450, "label": "Addy XR 30", "emoji": "⚡",
                "effect": "cd", "power": 0.30, "mins": 45, "addict": 8, "strain": 25,
-               "blurb": "cooldowns 30% shorter for 45m. you can hear colors"},
+               "blurb": "cooldowns 30% shorter for 45m. you alphabetized the spice rack at 4am"},
     "kush": {"kind": "weed", "habit": "drug", "price": 220, "label": "Reggie", "emoji": "🌿",
              "effect": "beg", "power": 0.25, "mins": 45, "addict": 4, "strain": 8, "lungs": 1, "relief": 15, "rebound": 4,
              "blurb": "+25% from /beg for 45m and you stop caring about your problems. they're still there"},
@@ -32,23 +32,55 @@ ITEMS = {
     "cigar": {"kind": "smoke", "habit": "nicotine", "price": 400, "label": "Backwoods", "emoji": "🟤",
               "effect": "luck", "power": 0.04, "mins": 30, "addict": 3, "strain": 8, "lungs": 4, "relief": 6, "rebound": 1,
               "blurb": "+4% success for 30m. you feel like a mob boss. you look like a guy with a cigar"},
-    "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Blue Razz", "emoji": "💨",
+    "breeze": {"kind": "vape", "habit": "nicotine", "price": 160, "label": "Breezy Pro", "emoji": "💨",
+               "effect": "cd", "power": 0.10, "mins": 20, "addict": 3, "strain": 4, "lungs": 1,
+               "relief": 2, "rebound": 2,
+               "flavors": ["Mint", "Watermelon Mint", "Banana Ice", "Gummy Bear", "Grape Menthol"],
+               "blurb": "cooldowns 10% shorter for 20m. the gas station classic. dies in two days"},
+    "elf": {"kind": "vape", "habit": "nicotine", "price": 180, "label": "Elf Stick BC5000", "emoji": "💨",
+            "effect": "cd", "power": 0.12, "mins": 25, "addict": 3, "strain": 4, "lungs": 1.2,
+            "relief": 3, "rebound": 2,
+            "flavors": ["Blue Razz Lemonade", "Strawberry Kiwi", "Peach Ice", "Cola Ice", "Pink Lemonade"],
+            "blurb": "cooldowns 12% shorter for 25m. every middle schooler's first"},
+    "lostmary": {"kind": "vape", "habit": "nicotine", "price": 220, "label": "Lost Molly MO5K", "emoji": "💨",
+                 "effect": "cd", "power": 0.14, "mins": 30, "addict": 4, "strain": 5, "lungs": 1.4,
+                 "relief": 3, "rebound": 2,
+                 "flavors": ["Blueberry Ice", "Triple Mango", "Grape Jelly", "Cotton Candy", "Kiwi Passion Fruit Guava"],
+                 "blurb": "cooldowns 14% shorter for 30m. shaped like a lighter so your mom doesn't notice"},
+    "vape": {"kind": "vape", "habit": "nicotine", "price": 250, "label": "Geek Puff Pulse", "emoji": "💨",
              "effect": "cd", "power": 0.15, "mins": 30, "addict": 4, "strain": 5, "lungs": 1.5,
              "relief": 3, "rebound": 2,
-             "blurb": "cooldowns 15% shorter for 30m. smells like a candy factory exploded"},
+             "flavors": ["Blue Razz Ice", "Miami Mint", "Watermelon Ice", "Sour Apple Ice", "Strawberry Mango"],
+             "blurb": "cooldowns 15% shorter for 30m. it has a screen. it shows you how much you've hit it. it's a lot"},
+    "jewl": {"kind": "vape", "habit": "nicotine", "price": 300, "label": "Jewl Pod", "emoji": "💨",
+             "effect": "cd", "power": 0.18, "mins": 30, "addict": 6, "strain": 6, "lungs": 1.5,
+             "relief": 4, "rebound": 3,
+             "flavors": ["Virginia Tobacco", "Menthol", "Mango", "Creme Brulee"],
+             "blurb": "cooldowns 18% shorter for 30m. salt nic, way more per hit. you'll be hooked by friday"},
     "pouch": {"kind": "pouch", "habit": "nicotine", "price": 180, "label": "Nic Pouches", "emoji": "🫧",
               "effect": "cd", "power": 0.12, "mins": 25, "addict": 6, "strain": 3, "relief": 3, "rebound": 2,
               "blurb": "cooldowns 12% shorter for 25m. no smoke, no smell, gums slowly giving up"},
+    "dbol": {"kind": "roids", "habit": "drug", "price": 1400, "label": "Dianabol 50mg", "emoji": "💪",
+             "effect": "earn", "power": 0.20, "mins": 120, "addict": 5, "strain": 30, "liver": 3, "rebound": 3,
+             "blurb": "+20% from /work, /crime and gathering for 2h. you're huge. your liver isn't"},
+    "test": {"kind": "roids", "habit": "drug", "price": 1800, "label": "Test Cyp 200", "emoji": "💉",
+             "effect": "cd", "power": 0.20, "mins": 120, "addict": 4, "strain": 25, "rebound": 3,
+             "blurb": "cooldowns 20% shorter for 2h. you recover like you're 19 again"},
+    "tren": {"kind": "roids", "habit": "drug", "price": 2500, "label": "Tren Ace 100", "emoji": "💉",
+             "effect": "luck", "power": 0.10, "mins": 90, "addict": 6, "strain": 45, "liver": 2, "rebound": 8,
+             "blurb": "+10% on /crime and /rob for 90m. the roid rage is free, and your stress comes back way worse"},
     "patch": {"kind": "patch", "habit": None, "price": 300, "label": "Nic Patch", "emoji": "🩹",
               "effect": None, "power": 0, "mins": 360, "addict": 0, "strain": 0, "quit": "nicotine", "cut": 12,
               "blurb": "no nic fits for 6h and your nicotine habit drops by 12. the boring way to quit, and it works"},
 }
 OLD_KEYS = {"neon_dust": "frost", "lucky_pills": "overdrive", "rush_gum": "jitter", "beer": "lager"}
-OLD_LABELS = {"blue_static": "frost", "grindset_pills": "overdrive", "twitch_gum": "jitter", "gas_station_mushrooms": "shrooms", "couch_lock_kush": "kush", "gas_station_lager": "lager", "bottom_shelf_whiskey": "whiskey", "corner_store_cigar": "cigar", "blue_razz_vape": "vape", "lip_pillows": "pouch", "nicotine_patch": "patch", "weed": "kush", "pouches": "pouch", "nic_pouch": "pouch",
+OLD_LABELS = {"blue_dream": "frost", "jolt_gum": "jitter", "blue_razz": "vape", "addy": "jitter", "adderall": "jitter",
+              "geek_bar": "vape", "geek": "vape", "elf_bar": "elf", "lost_mary": "lostmary", "juul": "jewl", "breeze": "breeze",
+              "dianabol": "dbol", "trenbolone": "tren", "testosterone": "test", "roids": "test", "steroids": "test", "blue_static": "frost", "grindset_pills": "overdrive", "twitch_gum": "jitter", "gas_station_mushrooms": "shrooms", "couch_lock_kush": "kush", "gas_station_lager": "lager", "bottom_shelf_whiskey": "whiskey", "corner_store_cigar": "cigar", "blue_razz_vape": "vape", "lip_pillows": "pouch", "nicotine_patch": "patch", "weed": "kush", "pouches": "pouch", "nic_pouch": "pouch",
               "cheap_lager": "lager", "static": "frost", "pills": "overdrive", "gum": "jitter", "loosie": "cigarette",
               "smoke": "cigarette", "cig": "cigarette", "booze": "whiskey", "beer": "lager"}
-KIND_WAIT = {"drug": 600, "weed": 300, "alcohol": 180, "smoke": 120, "vape": 120, "pouch": 90, "patch": 3600}
-KIND_LABEL = {"drug": "pills and powder", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
+KIND_WAIT = {"drug": 600, "roids": 1800, "weed": 300, "alcohol": 180, "smoke": 120, "vape": 120, "pouch": 90, "patch": 3600}
+KIND_LABEL = {"drug": "pills and powder", "roids": "the gear", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
               "pouch": "another pouch", "patch": "a new patch"}
 TOLERANCE_AT = 250
 TOLERANCE_FLOOR = 0.6
@@ -408,7 +440,27 @@ def revive(a, now=None):
     return True
 
 
-def buy(a, item, qty, roll=None):
+def flavor(item, text=None):
+    fl = ITEMS[item].get("flavors")
+    if not fl:
+        return None
+    t = (text or "").lower().replace("-", " ").strip()
+    if t:
+        for f in fl:
+            if f.lower() == t:
+                return f
+        hits = [f for f in fl if t in f.lower()]
+        if len(hits) == 1:
+            return hits[0]
+        return False
+    return random.choice(fl)
+
+
+def flavor_of(a, item):
+    return (get(a).get("flav") or {}).get(item)
+
+
+def buy(a, item, qty, roll=None, flav=None):
     it = ITEMS[item]
     cost = it["price"] * qty
     if qty < 1 or qty > 20:
@@ -418,11 +470,13 @@ def buy(a, item, qty, roll=None):
     v = get(a)
     a["bal"] -= cost
     roll = random.random() if roll is None else roll
-    if it["kind"] in ("drug", "weed") and roll < BUST_CHANCE:
+    if it["kind"] in ("drug", "weed", "roids") and roll < BUST_CHANCE:
         fine = life.fine(a, cost * BUST_FINE)
         mind.bump(a, 10)
         return {"bust": True, "fine": fine, "cost": cost}
     v["inv"][item] = v["inv"].get(item, 0) + qty
+    if flav:
+        v.setdefault("flav", {})[item] = flav
     return None
 
 

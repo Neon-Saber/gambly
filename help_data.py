@@ -54,7 +54,7 @@ HELP_TEXT = (
     "wrecks your liver, smoking wrecks your lungs, and too much too fast lands you in the hospital. doing crime hammered "
     "can kill you, and grinding nonstop burns you out. rehab cuts your habits in half and patches you up. "
     "dead players sit out 30m unless someone uses `revive <user>`. and every so often, a midlife crisis hits. "
-    "the more hooked you are the less each hit does, mushrooms can go bad, buying pills, powder or weed can get you busted, "
+    "the more hooked you are the less each hit does, mushrooms can go bad, gear (steroids) hits your heart and your head hard, buying pills, powder, gear or weed can get you busted, "
     "and a `/vice buy patch` is how you quit nicotine without the shakes. let your liver or lungs hit zero and they give out, "
     "and going way too hard on a wrecked body can stop your heart\n\n"
     "**gangs**\n"

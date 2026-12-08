@@ -1,4 +1,11 @@
 ENTRIES = [
+    {"at": "2026-12-08.06", "title": "new stock in the Back Room", "lines": [
+        "the vape shop got a real lineup: Breezy Pro, Elf Stick BC5000, Lost Molly MO5K, Geek Puff Pulse and Jewl Pod. cheaper ones are weaker, the Jewl hooks you fastest",
+        "every vape comes in flavors now. pick one with `/vice buy` (it autocompletes) or get whatever's on the shelf",
+        "gear is here: Dianabol 50mg, Test Cyp 200 and Tren Ace 100. long-lasting boosts, hard on your heart and your liver, and tren makes your stress come back way worse",
+        "Blue Dream is now Peruvian Flake and Jolt Gum is now Addy XR 30. old names still work",
+        "typed buys take flavors too, like `!vbuy geek puff 2 miami mint`",
+    ]},
     {"at": "2026-12-08.05", "title": "the hoodlum life update", "lines": [
         "gangs are here. `/gang create` one for 25,000 chips, pick a name and a 2-4 letter tag, and `/gang invite` your crew (12 max)",
         "`/gang job` sends the crew out every 4 hours. the bigger the crew the bigger the score, but sometimes somebody talks and bail comes out of the stash",
