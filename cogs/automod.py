@@ -1,3 +1,4 @@
+import asyncio
 import re
 import time
 from collections import defaultdict, deque
@@ -106,18 +107,41 @@ class Automod(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.recent = defaultdict(deque)
+        self.cfgs = {}
+        self.staff = {}
+
+    def gcfg(self, guild):
+        hit = self.cfgs.get(guild.id)
+        if hit and time.time() - hit[0] < 60:
+            return hit[1]
+        g = cfgschema.ensure_guild(cfgschema.load_cfg(), guild.id, guild.name)
+        self.cfgs[guild.id] = (time.time(), g)
+        return g
 
     def on(self, guild):
-        g = cfgschema.ensure_guild(cfgschema.load_cfg(), guild.id, guild.name)
-        return g.get("automod_enabled", True)
+        return self.gcfg(guild).get("automod_enabled", True)
 
     def exempt(self, member):
         if not isinstance(member, discord.Member):
             return True
+        k = (member.guild.id, member.id)
+        hit = self.staff.get(k)
+        if hit and time.time() - hit[0] < 120:
+            return hit[1]
         try:
-            return perms.tier_of(member) >= 1 or logging_utils.is_staff(member)
+            v = perms.tier_of(member) >= 1 or logging_utils.is_staff(member)
         except Exception:
+            v = False
+        self.staff[k] = (time.time(), v)
+        return v
+
+    def looks_like_cmd(self, message):
+        p = self.gcfg(message.guild).get("prefix", "!") or "!"
+        t = (message.content or "").lstrip()
+        if not t.startswith(p) and not (self.bot.user and t.startswith((f"<@{self.bot.user.id}>", f"<@!{self.bot.user.id}>"))):
             return False
+        word = t[len(p):].split()[0].lower() if t.startswith(p) and len(t) > len(p) else ""
+        return not word or self.bot.get_command(word) is not None
 
     async def alert(self, guild, title, member, channel, why, content, extra=None):
         e = embeds.mod_action_embed(f"🛡️ automod: {title}", member, guild.me, why, embeds.COLOR_SEVERE, extra)
@@ -126,6 +150,20 @@ class Automod(commands.Cog):
             e.add_field(name="what they sent", value=content[:1000], inline=False)
         if not await logging_utils.send_log(self.bot, guild, "mod", e):
             await logging_utils.send_log(self.bot, guild, "message", e)
+
+    async def wipe(self, msgs):
+        by_ch = defaultdict(list)
+        for m in msgs:
+            by_ch[m.channel].append(m)
+        async def one_ch(ch, ms):
+            if len(ms) > 1 and hasattr(ch, "delete_messages"):
+                try:
+                    await ch.delete_messages(ms)
+                    return
+                except (discord.HTTPException, discord.ClientException, AttributeError, TypeError):
+                    pass
+            await asyncio.gather(*(self.zap(m) for m in ms))
+        await asyncio.gather(*(one_ch(c, ms) for c, ms in by_ch.items()))
 
     async def timeout(self, member, secs, why):
         try:
@@ -146,8 +184,7 @@ class Automod(commands.Cog):
         if not hit:
             return False
         dom, why = hit
-        await self.zap(message)
-        timed = await self.timeout(message.author, SCAM_TIMEOUT, f"scam link ({dom})")
+        _, timed = await asyncio.gather(self.zap(message), self.timeout(message.author, SCAM_TIMEOUT, f"scam link ({dom})"))
         try:
             await message.author.send(f"🛡️ your account just posted a scam link in **{message.guild.name}** (`{dom}`), so it got deleted "
                                       f"and you're timed out for an hour. if you didn't send that, your account is probably hacked: "
@@ -162,8 +199,7 @@ class Automod(commands.Cog):
         n = len({u.id for u in message.mentions if not u.bot}) + len(message.role_mentions)
         if n < PING_LIMIT:
             return False
-        await self.zap(message)
-        timed = await self.timeout(message.author, SPAM_TIMEOUT, f"mass ping ({n})")
+        _, timed = await asyncio.gather(self.zap(message), self.timeout(message.author, SPAM_TIMEOUT, f"mass ping ({n})"))
         await self.alert(message.guild, "mass ping removed", message.author, message.channel, f"pinged {n} people/roles at once",
                          message.content, {"timed out": "10m" if timed else "couldn't (check my permissions)"})
         return True
@@ -174,7 +210,7 @@ class Automod(commands.Cog):
         if len(text) < 6 and not message.attachments:
             return False
         try:
-            if (await self.bot.get_context(message)).valid:
+            if self.looks_like_cmd(message):
                 return False
         except Exception:
             pass
@@ -188,9 +224,7 @@ class Automod(commands.Cog):
         if len(chans) < RAID_CHANNELS and len(same) < RAID_REPEATS:
             return False
         q.clear()
-        for m in same:
-            await self.zap(m)
-        timed = await self.timeout(message.author, SPAM_TIMEOUT, "spam raid")
+        _, timed = await asyncio.gather(self.wipe(same), self.timeout(message.author, SPAM_TIMEOUT, "spam raid"))
         await self.alert(message.guild, "spam wiped", message.author, message.channel,
                          f"same message {len(same)}x across {len(chans)} channel(s) in {RAID_WINDOW}s", message.content,
                          {"deleted": str(len(same)), "timed out": "10m" if timed else "couldn't (check my permissions)"})
@@ -228,6 +262,7 @@ class Automod(commands.Cog):
                 return await reply("Head of Security and up can flip automod", **kw)
             g["automod_enabled"] = state == "on"
             cfgschema.save_cfg(cfg)
+            self.cfgs.pop(ctx.guild.id, None)
         on = g.get("automod_enabled", True)
         me = ctx.guild.me.guild_permissions
         miss = [n for n, ok in (("Manage Messages", me.manage_messages), ("Timeout Members", me.moderate_members)) if not ok]
