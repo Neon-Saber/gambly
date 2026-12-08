@@ -42,8 +42,8 @@ class Reports(commands.Cog):
         if sent:
             await cu.respond(ctx, "✅ got it. staff will take a look, you don't need to do anything else.", ephemeral=True)
         else:
-            await cu.respond(ctx, "your report's saved, but this server hasn't set up a report channel yet "
-                             "(no report channel configured) - please also flag this to staff directly if it's urgent.",
+            await cu.respond(ctx, "⚠️ this server hasn't set up a report channel, so your report didn't go anywhere and wasn't saved. "
+                             "message a staff member directly or open a ticket instead.",
                              ephemeral=True)
 
     @commands.slash_command(name="report", description="tell staff someone's being a problem")
@@ -71,8 +71,8 @@ class Reports(commands.Cog):
         if sent:
             await ctx.respond("✅ reported. staff will take a look at it.", ephemeral=True)
         else:
-            await ctx.respond("your report's saved, but this server hasn't set up a report channel yet "
-                              "(no report channel configured) - please also flag this to staff directly if it's urgent.",
+            await ctx.respond("⚠️ this server hasn't set up a report channel, so your report didn't go anywhere and wasn't saved. "
+                              "message a staff member directly or open a ticket instead.",
                               ephemeral=True)
         # note: message context-menu commands are a right-click-only Discord
         # UI feature - there's no meaningful "prefix" equivalent for them,

@@ -6,8 +6,10 @@ __pycache__/
 venv/
 .venv/
 *.tmp
--e warnings.json
+warnings.json
 economy.json
 personal_economy.json
 activity.json
 config.json
+levels.json
+balance_history.json

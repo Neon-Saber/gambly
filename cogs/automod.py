@@ -110,6 +110,7 @@ class Automod(commands.Cog):
         self.cfgs = {}
         self.staff = {}
         self.wiped = {}
+        self.swept = 0
 
     def gcfg(self, guild):
         hit = self.cfgs.get(guild.id)
@@ -215,6 +216,12 @@ class Automod(commands.Cog):
                 return False
         except Exception:
             pass
+        if now - self.swept > 60:
+            self.swept = now
+            for k in [k for k, q in self.recent.items() if not q or now - q[-1][0] > RAID_WINDOW]:
+                del self.recent[k]
+            for k in [k for k, v in self.wiped.items() if now >= v[1]]:
+                del self.wiped[k]
         key = text or "|".join(a.filename for a in message.attachments)
         w = self.wiped.get((message.guild.id, message.author.id))
         if w and w[0] == key and now < w[1]:
