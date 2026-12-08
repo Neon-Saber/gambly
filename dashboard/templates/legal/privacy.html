@@ -85,7 +85,7 @@
 <p>{{ bot_name }} is only for people old enough to use Discord under Discord's own rules. we don't knowingly collect anything extra from children.</p>
 
 <h2>Security</h2>
-<p>everything the bot and dashboard save to the database is encrypted with a secret key before it leaves our servers, so the database provider only ever holds scrambled data. the dashboard runs over HTTPS, sign-in tokens stay on the server instead of in your browser, and the session cookie can't be read by page scripts. dashboard session files are protected by the hosting provider but aren't separately encrypted by us. no system is perfect, so don't put anything sensitive in game names, tickets or reports.</p>
+<p>everything the bot and dashboard save to the database is encrypted with a secret key before it leaves our servers, so the database provider only ever holds scrambled data. dashboard session files, including the sign-in token, are encrypted the same way before they're written to disk. the dashboard runs over HTTPS, sign-in tokens stay on the server instead of in your browser, and the session cookie can't be read by page scripts. no system is perfect, so don't put anything sensitive in game names, tickets or reports.</p>
 
 <h2>Changes</h2>
 <p>if what we collect changes, this page changes first and the date at the top updates.</p>

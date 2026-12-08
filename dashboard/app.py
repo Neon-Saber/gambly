@@ -16,6 +16,30 @@ try:
 except ImportError:  # pip install -r requirements.txt not run yet
     _ServerSession = None
 
+import pickle
+import store
+
+
+class _LockedSessions:
+    def dump(self, value, f, protocol=pickle.HIGHEST_PROTOCOL):
+        f.write(store._fernet().encrypt(pickle.dumps(value, protocol)))
+
+    def load(self, f):
+        from cryptography.fernet import InvalidToken
+        try:
+            return pickle.loads(store._fernet().decrypt(f.read()))
+        except (InvalidToken, pickle.UnpicklingError, EOFError, ValueError):
+            return None
+
+    def dumps(self, value, protocol=pickle.HIGHEST_PROTOCOL):
+        return store._fernet().encrypt(pickle.dumps(value, protocol))
+
+    def loads(self, b):
+        try:
+            return pickle.loads(store._fernet().decrypt(b))
+        except Exception:
+            return None
+
 import cog_utils as cu
 import server_layout as sl
 
@@ -1334,11 +1358,13 @@ def create_app():
     if _ServerSession:
         session_dir = Path(__file__).parent.parent / ".flask_session"
         session_dir.mkdir(exist_ok=True)
-        app.config.update(
-            SESSION_TYPE=os.getenv("SESSION_TYPE", "filesystem"),
-            SESSION_FILE_DIR=str(session_dir),
-            SESSION_PERMANENT=True,
-        )
+        stype = os.getenv("SESSION_TYPE", "filesystem")
+        app.config.update(SESSION_TYPE=stype, SESSION_FILE_DIR=str(session_dir), SESSION_PERMANENT=True)
+        if stype == "filesystem" and store.encryption_on():
+            from cachelib.file import FileSystemCache
+            fc = FileSystemCache(str(session_dir), threshold=500, mode=0o600)
+            fc.serializer = _LockedSessions()
+            app.config.update(SESSION_TYPE="cachelib", SESSION_CACHELIB=fc)
         _ServerSession(app)
     else:
         print("Flask-Session isn't installed (pip install -r requirements.txt) - "
