@@ -6,10 +6,10 @@ let CHANNELS = null;
 let LISTS = null;
 const DIRTY = new Map();
 
-const VIEWS = ['overview', 'players', 'bounties', 'economy', 'games', 'leveling', 'logs', 'builder', 'staff', 'rebirths', 'activity', 'personal', 'danger'];
-const SERVER_ONLY = ['bounties', 'economy', 'games', 'leveling', 'logs', 'builder', 'staff', 'rebirths', 'danger'];
+const VIEWS = ['overview', 'players', 'bounties', 'gangs', 'economy', 'games', 'leveling', 'logs', 'builder', 'staff', 'rebirths', 'activity', 'personal', 'danger'];
+const SERVER_ONLY = ['bounties', 'gangs', 'economy', 'games', 'leveling', 'logs', 'builder', 'staff', 'rebirths', 'danger'];
 const TITLES = {
-  overview: 'Overview', players: 'Players', bounties: 'Bounties', economy: 'House rules', games: 'Games', leveling: 'Welcome & levels',
+  overview: 'Overview', players: 'Players', bounties: 'Bounties', gangs: 'Gang wars', economy: 'House rules', games: 'Games', leveling: 'Welcome & levels',
   logs: 'Logs & tickets', builder: 'Server builder', staff: 'Staff & roles', rebirths: 'Rebirths', activity: 'Activity', personal: 'Personal app', danger: 'Danger zone',
 };
 const RENDER = {};
@@ -434,6 +434,79 @@ RENDER.bounties = function () {
   el.querySelectorAll('[data-clear]').forEach((b) => b.addEventListener('click', async () => {
     const r = await withBusy(b, () => apiPost(`/api/guild/${GID}/bounty`, { user_id: b.dataset.clear, amount: 0 }));
     if (r) { toast('taken down', 'ok'); await refresh(); RENDER.bounties(); }
+  }));
+};
+
+function hm(s) {
+  s = Math.max(0, s | 0);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${Math.max(1, m)}m`;
+}
+
+function since(t) {
+  const s = Date.now() / 1000 - t;
+  if (s < 90) return 'just now';
+  if (s < 5400) return `${Math.round(s / 60)}m ago`;
+  if (s < 172800) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+}
+
+RENDER.gangs = async function () {
+  const el = $('v-gangs');
+  if (STATE.is_personal) return serverOnly(el);
+  const data = await apiGet(`/api/guild/${GID}/gangs`);
+  if (data === null) return errorState(el, () => RENDER.gangs());
+  const { gangs, wars, max, turf_cap: cap } = data;
+  const top = gangs[0];
+  const crew = (x) => `<details class="crew"><summary>${x.size}/${max} deep</summary>
+      <p><b>boss</b> ${esc(x.leader)}</p>
+      ${x.officers.length ? `<p><b>officers</b> ${x.officers.map(esc).join(', ')}</p>` : ''}
+      ${x.members.length ? `<p><b>crew</b> ${x.members.map(esc).join(', ')}</p>` : ''}
+      <div class="inline crew-ops">
+        <label class="mini">turf <input type="number" min="0" max="100" value="${x.turf}" data-turf="${x.key}"></label>
+        <button class="btn sm" type="button" data-act="turf" data-k="${x.key}">set</button>
+        <button class="btn sm" type="button" data-act="cooldowns" data-k="${x.key}"${x.job_in || x.war_in ? '' : ' disabled'}>${ic('refresh')}reset cooldowns</button>
+        <button class="btn sm red" type="button" data-act="disband" data-k="${x.key}" data-n="${esc(x.name)}">${ic('trash')}disband</button>
+      </div></details>`;
+  const pips = (n) => `<span class="pips" title="${n} turf, +${Math.min(cap, n)}% earnings">${Array.from({ length: cap }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}${n > cap ? `<em>+${n - cap}</em>` : ''}</span>`;
+  const board = gangs.length ? `<div class="ledger-wrap"><table class="ledger turf"><thead><tr><th>#</th><th>gang</th><th>turf</th><th class="r">stash</th><th class="r">record</th><th>next</th></tr></thead><tbody>
+      ${gangs.map((x, i) => `<tr><td class="num">${i + 1}</td>
+        <td><span class="tag gold">${esc(x.tag)}</span> <b>${esc(x.name)}</b>${crew(x)}</td>
+        <td>${pips(x.turf)}</td>
+        <td class="r">${chips(x.bank)}</td>
+        <td class="r">${x.wins}W ${x.losses}L<br><small class="sub">${x.jobs} jobs</small></td>
+        <td class="sub"><small>job ${x.job_in ? hm(x.job_in) : '<b class="ready">ready</b>'}<br>war ${x.war_in ? hm(x.war_in) : '<b class="ready">ready</b>'}</small></td></tr>`).join('')}
+      </tbody></table></div>` : emptyState('no gangs yet', 'players start one with <code>/gang create</code> for 25,000 chips.', '#c4453a');
+  const wire = wars.length ? `<ol class="wire">${wars.map((w) => {
+      const winTag = w.won ? w.at : w.dt;
+      return `<li class="${w.won ? 'took' : 'held'}">
+        <div class="wire-h"><span class="tag ${w.won ? 'gold' : ''}">${esc(w.at)}</span><span class="vs">hit</span><span class="tag ${w.won ? '' : 'gold'}">${esc(w.dt)}</span><time>${since(w.t)}</time></div>
+        <p>${w.won ? `<b>${esc(w.an)}</b> ran <b>${esc(w.dn)}</b> off the block` : `<b>${esc(w.dn)}</b> held off <b>${esc(w.an)}</b>`}.
+          ${esc(winTag)} took ${chips(w.take)}${w.turf ? ' and a piece of turf' : ''}.</p>
+        <small class="sub">${Math.round(w.odds * 100)}% odds going in · called by ${esc(w.by_name || '?')}</small></li>`;
+    }).join('')}</ol>` : `<p class="hint" style="margin:0">no wars yet. leaders start one with <code>/gang war</code> every 6 hours.</p>`;
+  el.innerHTML = head('gang wars', top ? `${esc(top.name)} runs the city right now with ${top.turf} turf.` : 'nobody runs the city yet.',
+    `<div class="gang-sw">${sw('s-gangs', STATE.gangs_enabled !== false, 'gangs on')}</div>`)
+    + `<div class="cols">
+      <section><h2 class="sec-title">turf board</h2><p class="sec-sub">every piece of turf is +1% earnings for the whole gang, up to +${cap}%. open a crew to change turf, reset cooldowns or shut the gang down.</p>${board}</section>
+      <section><h2 class="sec-title">the wire</h2><p class="sec-sub">the last ${wars.length || 30} wars, newest first.</p>${wire}</section>
+    </div>`;
+  $('s-gangs').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    const r = await apiPost(`/api/guild/${GID}/life_config`, { gangs_enabled: on });
+    if (r) { STATE.gangs_enabled = on; toast(on ? 'gangs are on' : 'gangs are off. nobody loses their crew, the commands just stop', 'ok'); } else e.target.checked = !on;
+  });
+  el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
+    const k = b.dataset.k;
+    const body = { action: b.dataset.act };
+    if (body.action === 'disband' && !confirm(`disband ${b.dataset.n}? everyone gets kicked and the stash is gone. there's no undo.`)) return;
+    if (body.action === 'turf') {
+      const inp = el.querySelector(`[data-turf="${k}"]`);
+      if (!numCheck(inp, 0, 100, true)) return;
+      body.turf = Number(inp.value);
+    }
+    const r = await withBusy(b, () => apiPost(`/api/guild/${GID}/gang/${encodeURIComponent(k)}`, body));
+    if (r) { toast(body.action === 'disband' ? 'gang disbanded' : body.action === 'turf' ? 'turf updated' : 'cooldowns reset', 'ok'); await refresh(); RENDER.gangs(); }
   }));
 };
 

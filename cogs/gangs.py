@@ -92,6 +92,13 @@ class Gangs(commands.Cog):
         if self.c.is_banned(ctx.author, self.space(ctx)):
             await self.kit.reply(ctx, content="the house banned you. you know what you did", ephemeral=True)
             return True
+        try:
+            on = self.c.get_guild_cfg(self.c.loadCfg(), ctx.guild).get("gangs_enabled", True)
+        except Exception:
+            on = True
+        if not on:
+            await self.kit.reply(ctx, content="gangs are turned off in this server", ephemeral=True)
+            return True
         return False
 
     async def err_or(self, ctx, out):

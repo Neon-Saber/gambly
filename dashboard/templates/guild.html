@@ -12,6 +12,7 @@
     <button class="nav-a" data-view="overview">{{ icon('home') }}Overview</button>
     <button class="nav-a" data-view="players">{{ icon('users') }}Players</button>
     <button class="nav-a" data-view="bounties" data-server>{{ icon('target') }}Bounties</button>
+    <button class="nav-a" data-view="gangs" data-server>{{ icon('flag') }}Gang wars<span class="new">new</span></button>
     <div class="nav-h" data-server>the casino</div>
     <button class="nav-a" data-view="economy" data-server>{{ icon('coins') }}House rules</button>
     <button class="nav-a" data-view="games" data-server>{{ icon('dice') }}Games</button>
@@ -27,7 +28,7 @@
     <button class="nav-a danger" data-view="danger" data-server>{{ icon('alert') }}Danger zone</button>
   </nav>
   <main class="stage" id="main" tabindex="-1">
-    {% for v in ['overview','players','bounties','economy','games','leveling','logs','builder','staff','rebirths','activity','personal','danger'] %}
+    {% for v in ['overview','players','bounties','gangs','economy','games','leveling','logs','builder','staff','rebirths','activity','personal','danger'] %}
     <section class="view" id="v-{{ v }}" aria-live="polite"><div class="state"><span class="skel" style="max-width:320px;margin:0 auto 10px"></span><span class="skel" style="max-width:220px;margin:0 auto"></span></div></section>
     {% endfor %}
   </main>

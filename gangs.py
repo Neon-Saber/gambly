@@ -18,6 +18,7 @@ LOSS_STRESS = 6
 BUST_STRESS = 3
 NAME_RE = re.compile(r"^[A-Za-z0-9 '._-]{2,24}$")
 TAG_RE = re.compile(r"^[A-Za-z0-9]{2,4}$")
+WAR_LOG = 50
 
 
 def all_of(g):
@@ -26,6 +27,26 @@ def all_of(g):
         gs = {}
         g["gangs"] = gs
     return gs
+
+
+def wars(g):
+    w = g.get("gang_wars")
+    if not isinstance(w, list):
+        w = []
+        g["gang_wars"] = w
+    return w
+
+
+def disband(g, k):
+    x = all_of(g).pop(k, None)
+    if not x:
+        return None
+    users = g.get("users", {})
+    for m in x["members"]:
+        if isinstance(users.get(m), dict) and users[m].get("gang") == k:
+            users[m].pop("gang", None)
+            users[m].pop("turf_b", None)
+    return x
 
 
 def slug(name):
@@ -276,4 +297,8 @@ def war(g, a, uid, target_key, now=None, roll=None):
     for m in lose["members"]:
         if isinstance(users.get(m), dict):
             mind.bump(users[m], LOSS_STRESS)
+    log = wars(g)
+    log.append({"t": now, "a": k, "an": x["name"], "at": x["tag"], "d": target_key, "dn": y["name"], "dt": y["tag"],
+                "won": won, "take": take, "turf": turf, "odds": round(chance, 3), "by": str(uid)})
+    del log[:-WAR_LOG]
     return {"won": won, "take": take, "turf": turf, "chance": chance, "them": y["name"], "us": x["name"]}

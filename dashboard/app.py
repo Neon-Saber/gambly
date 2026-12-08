@@ -41,6 +41,7 @@ class _LockedSessions:
             return None
 
 import cog_utils as cu
+import gangs as gx
 import love
 import mind
 import vices
@@ -98,7 +99,7 @@ def site_context():
         "operator": operator,
         "legal_pages": LEGAL_PAGES,
         "legal_updated": LEGAL_UPDATED,
-        "asset_v": "g5",
+        "asset_v": "g6",
     }
 
 
@@ -422,6 +423,7 @@ def api_guild(gid):
             "vices_enabled": g_cfg.get("vices_enabled", True),
             "mind_enabled": g_cfg.get("mind_enabled", True),
             "dating_enabled": g_cfg.get("dating_enabled", True),
+            "gangs_enabled": g_cfg.get("gangs_enabled", True),
             "updates_channel_id": g_cfg.get("updates_channel_id"),
             "logging": {
                 log_type: {
@@ -1116,7 +1118,7 @@ def set_life_config(gid):
     cfg = d.load(d.cfg_file)
     g = d.guild_cfg(cfg, gid)
     changed = []
-    for k in ("vices_enabled", "mind_enabled", "dating_enabled"):
+    for k in ("vices_enabled", "mind_enabled", "dating_enabled", "gangs_enabled"):
         if k in body:
             g[k] = bool(body[k])
             changed.append(f"{k} -> {g[k]}")
@@ -1133,6 +1135,69 @@ def set_life_config(gid):
     d.save(d.cfg_file, cfg)
     if changed:
         d.log_event((g.get("name") or gid), f"updated life settings: {', '.join(changed)}", actor=current_user()["username"])
+    return jsonify({"ok": True})
+
+
+@app_routes.route("/api/guild/<gid>/gangs")
+@guild_access_required
+def api_gangs(gid):
+    if gid == d.DM_ID:
+        return jsonify({"gangs": [], "wars": []})
+    econ = d.load(d.econ_path_for(gid))
+    g = econ.get(gid, {"users": {}})
+    gx.cleanup(g)
+    users = g.get("users", {})
+    now = time.time()
+
+    def nm(uid):
+        return (users.get(uid) or {}).get("name", uid)
+    out = []
+    for k, x in gx.all_of(g).items():
+        out.append({"key": k, "name": x["name"], "tag": x["tag"], "leader": nm(x["leader"]),
+                    "officers": [nm(m) for m in x["officers"]],
+                    "members": [nm(m) for m in x["members"] if m != x["leader"] and m not in x["officers"]],
+                    "size": len(x["members"]), "bank": x["bank"], "turf": x["turf"], "wins": x["wins"],
+                    "losses": x["losses"], "jobs": x["jobs"], "power": int(gx.power(x)), "made": x.get("made", 0),
+                    "job_in": gx.wait_left(x["job_t"], gx.JOB_WAIT, now), "war_in": gx.wait_left(x["war_t"], gx.WAR_WAIT, now)})
+    out.sort(key=lambda r: (-r["turf"], -r["bank"]))
+    w = list(reversed(g.get("gang_wars") or []))[:30]
+    for r in w:
+        r["by_name"] = nm(r.get("by", ""))
+    return jsonify({"gangs": out, "wars": w, "max": gx.MAX_MEMBERS, "turf_cap": gx.TURF_CAP})
+
+
+@app_routes.route("/api/guild/<gid>/gang/<key>", methods=["POST"])
+@guild_access_required
+def gang_action(gid, key):
+    if gid == d.DM_ID:
+        return jsonify({"error": "not available for the personal/DM economy"}), 400
+    body = request.get_json() or {}
+    act = body.get("action")
+    econ = d.load(d.econ_path_for(gid))
+    g = econ.get(gid)
+    x = gx.all_of(g).get(key) if g else None
+    if not x:
+        return jsonify({"error": "that gang doesn't exist anymore"}), 404
+    if act == "disband":
+        gx.disband(g, key)
+        what = f"disbanded the gang {x['name']} [{x['tag']}] (stash of {x['bank']} went with it)"
+    elif act == "cooldowns":
+        x["job_t"] = 0
+        x["war_t"] = 0
+        what = f"reset job and war cooldowns for {x['name']}"
+    elif act == "turf":
+        try:
+            n = int(body.get("turf"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "turf has to be a whole number"}), 400
+        if not 0 <= n <= 100:
+            return jsonify({"error": "turf goes from 0 to 100"}), 400
+        x["turf"] = n
+        what = f"set {x['name']}'s turf to {n}"
+    else:
+        return jsonify({"error": "unknown action"}), 400
+    d.save(d.econ_path_for(gid), econ)
+    d.log_event(d.guild_display_name(econ, d.load(d.cfg_file), gid), what, actor=current_user()["username"])
     return jsonify({"ok": True})
 
 
