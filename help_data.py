@@ -9,6 +9,15 @@ HELP_TEXT = (
     "**free chips**\n"
     "`/claim weekly` · `/claim monthly` · `/claim spin` (free daily spin) · `quests` (3 a day) · `trivia` · "
     "`/gather fish|mine|hunt` (every 10 min, sells on the spot) · `/gather collection`\n\n"
+    "**side hustles**\n"
+    "`/hustle deliver` · `/hustle rideshare` · `/hustle repo` · `/hustle scrap` · `/hustle oddjob` · `/hustle stream` - "
+    "real-life gigs, each on its own timer. `/hustle flip` buys a junk car and sells it to someone dumber. "
+    "`/hustle streetrace <amt>` bets on a race (the cops hear it). `/hustle contracts` gets you shady jobs from the fixer: "
+    "big money, but every job adds ⭐ wanted heat, and if you fail with heat on you, you get busted, pay bail and sit in county. "
+    "`/hustle bribe` makes the heat go away, for a price. rep from contracts unlocks bigger jobs. `/hustle status` shows it all\n\n"
+    "**stocks**\n"
+    "`/stocks market` · `/stocks buy` · `/stocks sell` · `/stocks portfolio` - fake companies, prices move every 15 minutes, "
+    "2% broker fee each way. buy low, sell high, cry often\n\n"
     "**your data**\n"
     "`deletemydata` wipes your game account and level for good, no staff needed. warnings, mod records and whatever you owe the shark stay\n\n"
     "**classic games**\n"
@@ -69,7 +78,7 @@ HELP_TEXT = (
 )
 
 GROUPS = [
-    ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "your data"]),
+    ("economy", "Economy", "everyone", ["money", "bank & loans", "free chips", "side hustles", "stocks", "your data"]),
     ("games", "Games", "everyone", ["classic games", "/play games", "multiplayer"]),
     ("shop", "Shop & business", "everyone", ["shop", "business & upgrades", "rebirth", "vices"]),
     ("server", "Server", "members of the main server", ["social", "levels", "tickets & reports", "roles"]),
@@ -82,7 +91,7 @@ FAQ = [
     ("Is any of this real money?",
      "No. Chips are fake. You can't buy them, sell them or cash them out, and trading them for real money or real stuff gets you banned. Every loss here is imaginary, which is the healthiest kind of gambling."),
     ("How do I get chips?",
-     "/daily every day, /claim spin, your three /quests, /trivia, and /gather fish, mine or hunt every 10 minutes. /work and /crime pay too. /beg if you've got no shame."),
+     "/daily every day, /claim spin, your three /quests, /trivia, and /gather fish, mine or hunt every 10 minutes. /work and /crime pay too, and /hustle has delivery, rideshare, repo jobs, car flipping and shady contracts. /stocks if you like pain. /beg if you've got no shame."),
     ("A game told me to play it somewhere else. Why?",
      "Every game has its own table so the chat isn't wall-to-wall bets. The bot tells you where to go. Staff can move tables around on the Games page."),
     ("I can't see some slash commands.",

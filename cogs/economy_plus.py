@@ -20,30 +20,41 @@ SPIN_PRIZES = [(50, 30), (100, 25), (250, 18), (500, 12), (1_000, 8), (2_500, 4)
 
 LOOT = {
     "fish": [
-        ("old boot", "🥾", 5, 18, "junk"), ("seaweed", "🌿", 10, 15, "junk"),
-        ("sardine", "🐟", 40, 25, "common"), ("tropical fish", "🐠", 90, 16, "uncommon"),
-        ("pufferfish", "🐡", 160, 10, "uncommon"), ("octopus", "🐙", 300, 7, "rare"),
-        ('shark', '🦈', 650, 4, 'epic'), ('whale', '🐋', 1_400, 1.5, 'legendary'),
-        ('golden koi', '🎏', 3_000, 0.5, 'mythic'),
+        ("Soggy Croc", "🥾", 5, 18, "junk"), ("Clump of Pond Scum", "🌿", 10, 15, "junk"),
+        ("Sad Sardine", "🐟", 40, 25, "common"), ("Somebody's Flushed Pet Fish", "🐠", 90, 16, "uncommon"),
+        ("Pufferfish With Anger Issues", "🐡", 160, 10, "uncommon"), ("Octopus That Picked Your Pocket", "🐙", 300, 7, "rare"),
+        ('The Loan Shark\'s Actual Shark', '🦈', 650, 4, 'epic'), ('Whale Who Owes You Money', '🐋', 1_400, 1.5, 'legendary'),
+        ('Golden Koi (It\'s Judging You)', '🎏', 3_000, 0.5, 'mythic'),
     ],
     "mine": [
-        ('rubble', '🪨', 5, 20, 'junk'), ('coal', '⚫', 35, 26, 'common'),
-        ("iron", "🔩", 80, 18, "uncommon"), ("gold nugget", "🟡", 180, 12, "uncommon"),
-        ('amethyst', '🟣', 320, 7, 'rare'), ('emerald', '🟢', 600, 4, 'epic'),
-        ("diamond", "💎", 1_500, 1.5, "legendary"), ("neon crystal", "🔮", 3_200, 0.5, "mythic"),
+        ('Disappointing Rock', '🪨', 5, 20, 'junk'), ('Lump of Coal', '⚫', 35, 26, 'common'),
+        ("Rusty Rebar", "🔩", 80, 18, "uncommon"), ("Somebody's Gold Tooth", "🟡", 180, 12, "uncommon"),
+        ('Crystal Your Aunt Says Heals', '🟣', 320, 7, 'rare'), ('Emerald (Probably Stolen)', '🟢', 600, 4, 'epic'),
+        ("Ethically Questionable Diamond", "💎", 1_500, 1.5, "legendary"), ("Cursed Neon Crystal", "🔮", 3_200, 0.5, "mythic"),
     ],
     "hunt": [
-        ("nothing but leaves", "🍂", 0, 15, "junk"), ("rabbit", "🐇", 45, 26, "common"),
-        ('duck', '🦆', 70, 20, 'common'), ('fox', '🦊', 160, 12, 'uncommon'),
-        ("deer", "🦌", 280, 8, "rare"), ("boar", "🐗", 420, 6, "rare"),
-        ("bear", "🐻", 900, 3, "epic"), ("unicorn", "🦄", 3_000, 0.5, "mythic"),
+        ("Absolutely Nothing", "🍂", 0, 15, "junk"), ("Suspiciously Fat Rabbit", "🐇", 45, 26, "common"),
+        ('Duck That Started It', '🦆', 70, 20, 'common'), ('Fox With a Criminal Record', '🦊', 160, 12, 'uncommon'),
+        ("Deer That Stared Into Your Soul", "🦌", 280, 8, "rare"), ("Feral Hog", "🐗", 420, 6, "rare"),
+        ("Bear That Was Already Dead", "🐻", 900, 3, "epic"), ("Unicorn (Don't Ask)", "🦄", 3_000, 0.5, "mythic"),
     ],
 }
 GATHER_VERBS = {"fish": ("🎣", "sat on a dock for an hour and reeled in"), "mine": ("⛏️", "went somewhere OSHA wouldn't approve and dug up"),
                 "hunt": ("🏹", "wandered into the woods in camo and came back with")}
-LOOT_LABEL = {"old boot": "someone's old boot", "seaweed": "a fistful of seaweed", "nothing but leaves": "absolutely nothing",
-              "rubble": "a sad rock", "neon crystal": "a cursed neon crystal", "golden koi": "the golden koi (it's judging you)",
-              "unicorn": "a unicorn (don't ask how)", "whale": "an entire whale"}
+OLD_LOOT = ["old boot", "seaweed", "sardine", "tropical fish", "pufferfish", "octopus", "shark", "whale", "golden koi",
+            "rubble", "coal", "iron", "gold nugget", "amethyst", "emerald", "diamond", "neon crystal",
+            "nothing but leaves", "rabbit", "duck", "fox", "deer", "boar", "bear", "unicorn"]
+OLD_LOOT = dict(zip(OLD_LOOT, [t[0] for k in ("fish", "mine", "hunt") for t in LOOT[k]]))
+
+
+def fix_collection(a):
+    col = a.get("collection")
+    if not isinstance(col, dict):
+        return {}
+    for old, new in OLD_LOOT.items():
+        if old in col:
+            col[new] = col.get(new, 0) + col.pop(old)
+    return col
 GATHER_QUIPS = {"junk": ["the pawn shop gave you pity money for it", "Sal laughed, then paid you anyway", "worthless. like your 401k"],
                 "common": ["nothing special. it pays", "solid. boring, but solid", "rent money, kind of"],
                 "uncommon": ["ok, not bad", "the buyer didn't haggle, which is suspicious"],
@@ -63,6 +74,7 @@ QUEST_POOL = [
     {'id': 'work3', 'label': 'clock in 3 times with /work', 'kind': 'work', 'goal': 3, 'reward': 500},
     {"id": "daily1", "label": "grab your /daily. bare minimum", "kind": "daily", "goal": 1, "reward": 250},
     {"id": "trivia3", "label": "get 3 trivia questions right. prove you went to school", "kind": "trivia", "goal": 3, "reward": 900},
+    {"id": "hustle4", "label": "pull 4 hustles. side gigs, flips, contracts, whatever", "kind": "hustle", "goal": 4, "reward": 900},
 ]
 QUEST_LABEL = {p["id"]: p["label"] for p in QUEST_POOL}
 
@@ -328,6 +340,7 @@ class EconomyPlus(commands.Cog):
             value = int(value * rebirth_mult(a) * vm["earn"])
             a[key] = time.time()
             a["bal"] += value
+            fix_collection(a)
             col = a.setdefault('collection', {})
             col[name] = col.get(name, 0) + 1
             bump_quests(a, str(ctx.author.id), "gather")
@@ -337,7 +350,7 @@ class EconomyPlus(commands.Cog):
         if 'left' in out:
             return await self.kit.reply(ctx, content=random.choice(["your back hurts", "you're wiped", "you need a nap"]) + f". try again in **{fmt_wait(out['left'])}**", ephemeral=True)
         icon, verb = GATHER_VERBS[kind]
-        nm = LOOT_LABEL.get(out["name"], out["name"])
+        nm = out["name"]
         e = discord.Embed(title=f"{icon} {kind}", color=RARITY_COLOR[out["rarity"]],
                           description=f"you {verb} **{out['emoji']} {nm}** ({out['rarity']})\n"
                                       f"sold for {self.kit.chips(out['value'])}. {random.choice(GATHER_QUIPS[out['rarity']])} · that's #{out['count']}\n"
@@ -372,10 +385,10 @@ class EconomyPlus(commands.Cog):
         who = who or ctx.author
         space = self.kit.c.get_space(ctx)
         econ = self.kit.c.loadEcon(self.kit.c.econ_file_for(space))
-        col = self.kit.c.acct(econ, space, who).get('collection', {})
+        col = fix_collection(self.kit.c.acct(econ, space, who))
         e = discord.Embed(title=f"🗃️ {who.display_name}'s junk drawer", color=0xFF6AD5)
         for kind, table in LOOT.items():
-            lines = [f"{emoji} {LOOT_LABEL.get(name, name)} ×{col[name]}" if col.get(name) else f"❔ ??? ({rarity})"
+            lines = [f"{emoji} {name} ×{col[name]}" if col.get(name) else f"❔ ??? ({rarity})"
                      for name, emoji, _, _, rarity in table]
             found = sum(1 for t in table if col.get(t[0]))
             e.add_field(name=f"{GATHER_VERBS[kind][0]} {kind} · {found}/{len(table)}", value="\n".join(lines))

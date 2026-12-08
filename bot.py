@@ -527,7 +527,7 @@ async def _channel_rules_check(ctx):
             or name in perms.HOST_CMDS:
         return True
     here = str(getattr(ctx.channel, "parent_id", None) or ctx.channel.id) if isinstance(ctx.channel, discord.Thread) else str(ctx.channel.id)
-    home = homes.get(name) or homes.get(top)
+    home = homes.get(top) or homes.get(name)
     if home and ctx.guild.get_channel(int(home)) is None:
         home = None
     if home:
@@ -1146,7 +1146,7 @@ bot.casino = _types.SimpleNamespace(
 )
 
 for _ext in ("cogs.moderation", "cogs.tickets", "cogs.reports", "cogs.logging_events", "cogs.leveling", "cogs.welcome", "cogs.server_stats", "cogs.diagnostics", "cogs.bot_status",
-             "cogs.games_plus", "cogs.economy_plus", "cogs.server_setup", "cogs.staff", "cogs.vices"):
+             "cogs.games_plus", "cogs.economy_plus", "cogs.hustles", "cogs.server_setup", "cogs.staff", "cogs.vices"):
     try:
         bot.load_extension(_ext)
         print(f"loaded {_ext}")
