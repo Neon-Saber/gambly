@@ -256,7 +256,7 @@ class Leveling(commands.Cog):
 
     @commands.group(name="level", invoke_without_command=True)
     async def level_prefix(self, ctx):
-        await cu.respond(ctx, "usage: `!level test` - sends a preview level-up embed for yourself")
+        await cu.respond(ctx, "`/admin test-levelup` sends a preview level-up for yourself")
 
     @level_prefix.command(name="test")
     @cu.staff_check()

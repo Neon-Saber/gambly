@@ -437,17 +437,28 @@ debug = False
 # need message_content for the prefix commands to actually read what people type,
 # and members so @mentions/name lookups resolve properly. gotta turn both of these
 # on in the dev portal under Bot > Privileged Gateway Intents or none of this works
+INTENT_LEVEL = int(os.getenv("GAMBLY_INTENTS", "2") or 2)
 intents = discord.Intents.default()
-intents.message_content = True
-intents.members = True
+intents.message_content = INTENT_LEVEL >= 2 and os.getenv("GAMBLY_MESSAGE_CONTENT", "1") != "0"
+intents.members = INTENT_LEVEL >= 1
+CONTENT_OK = intents.message_content
+if not CONTENT_OK:
+    print("[intents] running WITHOUT message content - typed commands only work as @Gambly <command>, slash works as normal")
+if not intents.members:
+    print("[intents] running WITHOUT the members intent - welcomes, member counts and name lookups will be spotty")
 
 
 def get_prefix(bot_, message):
-    if not message.guild:
-        return "!"
-    all_cfg = loadCfg()
-    g = get_guild_cfg(all_cfg, message.guild)
-    return g.get("prefix", "!")
+    p = "!"
+    if message.guild:
+        p = get_guild_cfg(loadCfg(), message.guild).get("prefix", "!")
+    return commands.when_mentioned_or(p)(bot_, message)
+
+
+def typed_prefix(guild=None):
+    if CONTENT_OK:
+        return get_guild_cfg(loadCfg(), guild).get("prefix", "!") if guild else "!"
+    return f"@{bot.user.name} " if bot.user else "@Gambly "
 
 
 bot = commands.Bot(
@@ -1226,7 +1237,8 @@ def help_page(key, prefix="!", cats=None, in_dm=False):
     e = discord.Embed(title=f"{emoji} {label}", color=0xFF6AD5)
     if key == "home":
         e.description = ("hit a button, pick your poison\n\n"
-                         + (f"prefix here is `{prefix}`, slash commands work too\n" if not in_dm else
+                         + ((f"prefix here is `{prefix}`, slash commands work too\n" if CONTENT_OK else
+                             f"use slash commands, or @ me first like `{prefix}work`\n") if not in_dm else
                             "you're playing on the personal app. this wallet is separate from the main server's, "
                             "and the social, levels and staff stuff only works over there\n")
                          + "amounts take `250`, `15k`, `1.5m` or `all`\n\n"
@@ -1399,7 +1411,7 @@ def help_lookup(ctx, topic, prefix, cats, in_dm):
 
 
 async def send_help(ctx, topic=None):
-    prefix = get_guild_cfg(loadCfg(), ctx.guild).get("prefix", "!") if ctx.guild else "!"
+    prefix = typed_prefix(ctx.guild)
     cats = help_cats_for(ctx.author, ctx.guild)
     in_dm = ctx.guild is None
     if topic and topic.strip():
@@ -4742,7 +4754,7 @@ async def setbalance_cmd(ctx, user: discord.Member, field: str, amount: Amount):
     elif field == "bank":
         await do_setbalance(ctx, user, None, amount)
     else:
-        await reply(ctx, content="`wallet` or `bank`. like `!setbalance @user wallet 1000`", ephemeral=True)
+        await reply(ctx, content="`wallet` or `bank`. like `/casino setbalance`", ephemeral=True)
 
 
 async def do_setannounce(ctx, channel):
@@ -4834,7 +4846,7 @@ async def on_command_error(ctx, error):
     if isinstance(error, GameChannelLocked) or type(error).__name__ == "Denied":
         return  # already told them which channel to use - nothing more to say
     if isinstance(error, commands.CommandNotFound):
-        await ctx.send("that's not a command. `!help` has the real ones")
+        await ctx.send(f"that's not a command. `{typed_prefix(ctx.guild)}help` or `/help` has the real ones")
         return
     if isinstance(error, commands.CommandOnCooldown):
         await ctx.send(f"easy, tiger. {round(error.retry_after)}s")
@@ -4846,13 +4858,13 @@ async def on_command_error(ctx, error):
         await ctx.send(f"nobody here goes by `{error.argument}`. @ them instead")
         return
     if isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(f"you left something out. `!help {ctx.command}` shows how it goes")
+        await ctx.send(f"you left something out. `{typed_prefix(ctx.guild)}help {ctx.command}` shows how it goes")
         return
     if isinstance(error, commands.BadArgument):
         if str(error) and not str(error).startswith(("Converting", "Member", "Channel", "Role")):
             await ctx.send(str(error))
             return
-        await ctx.send(f"that's not what it wants. `!help {ctx.command}` shows the format")
+        await ctx.send(f"that's not what it wants. `{typed_prefix(ctx.guild)}help {ctx.command}` shows the format")
         return
     traceback.print_exception(type(error), error, error.__traceback__)
     await ctx.send("I broke. not your fault, probably. try again in a sec and yell at staff if it keeps happening")
@@ -4965,3 +4977,9 @@ if __name__ == "__main__":
         asyncio.run(main())
     except KeyboardInterrupt:
         pass
+    except discord.PrivilegedIntentsRequired:
+        if INTENT_LEVEL <= 0:
+            raise
+        print(f"[intents] discord refused intent level {INTENT_LEVEL}, restarting with {INTENT_LEVEL - 1}")
+        os.environ["GAMBLY_INTENTS"] = str(INTENT_LEVEL - 1)
+        os.execv(sys.executable, [sys.executable] + sys.argv)

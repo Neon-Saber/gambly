@@ -1310,7 +1310,7 @@ GAME_GUIDE = {
 def games_embed():
     e = discord.Embed(title="🎲 the floor", color=0xFF6AD5,
                       description="bet `250`, `15k`, `1.5m`, or `all` if you're feeling stupid.\n"
-                                  'the back-room games live under `/play` (like `/play towers`), or just type `!towers`.')
+                                  'the back-room games live under `/play` (like `/play towers`), or type it with the prefix, or @ me with `towers`.')
     for k, v in GAME_GUIDE.items():
         e.add_field(name=k, value=v, inline=False)
     return e

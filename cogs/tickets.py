@@ -120,7 +120,10 @@ async def _close_ticket(channel: discord.TextChannel, closer: discord.Member):
     try:
         async for msg in channel.history(limit=500, oldest_first=True):
             ts = msg.created_at.strftime("%Y-%m-%d %H:%M:%S")
-            content = msg.content or "[embed/attachment]"
+            content = msg.content or ("[embed/attachment]" if embeds.can_read(msg) or msg.embeds or msg.attachments
+                                      else "[text hidden, no message content access]")
+            if msg.attachments:
+                content += " " + " ".join(a.url for a in msg.attachments[:5])
             lines.append(f"[{ts}] {msg.author}: {content}")
     except discord.HTTPException:
         pass

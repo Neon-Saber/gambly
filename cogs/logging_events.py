@@ -29,7 +29,7 @@ class LoggingEvents(commands.Cog):
     async def on_message_edit(self, before, after):
         if before.author.bot or before.guild is None:
             return
-        if before.content == after.content:
+        if before.content == after.content or not self.bot.intents.message_content and not (before.content or after.content):
             return
         await logging_utils.send_log(self.bot, after.guild, "message",
                                       embeds.message_edit_embed(after, before.content, after.content))

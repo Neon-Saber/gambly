@@ -114,7 +114,7 @@ class Welcome(commands.Cog):
 
     @commands.group(name="welcome", invoke_without_command=True)
     async def welcome_prefix(self, ctx):
-        await cu.respond(ctx, "usage: `!welcome test` - sends a preview welcome embed to yourself")
+        await cu.respond(ctx, "`/admin test-welcome` sends a preview welcome as if you just joined")
 
     @welcome_prefix.command(name="test")
     @cu.staff_check()

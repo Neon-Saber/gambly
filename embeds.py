@@ -81,11 +81,21 @@ def message_edit_embed(message, before_content, after_content):
     return embed
 
 
+def can_read(message):
+    st = getattr(message, "_state", None)
+    try:
+        return st is None or st.intents.message_content or message.author.bot or message.guild is None
+    except AttributeError:
+        return True
+
+
 def message_delete_embed(message):
     embed = _base_embed("message deleted", COLOR_SEVERE)
     user_field(embed, "user", message.author)
     embed.add_field(name="channel", value=f"{message.channel.mention} (`{message.channel.id}`)", inline=True)
-    embed.add_field(name="content", value=(message.content or "*empty / embed or attachment only*")[:1024], inline=False)
+    blind = not can_read(message)
+    embed.add_field(name="content", value=(message.content or ("*can't see it, the bot has no message content access*" if blind
+                                                                else "*empty / embed or attachment only*"))[:1024], inline=False)
     if message.attachments:
         embed.add_field(name="attachments", value="\n".join(a.url for a in message.attachments[:5]), inline=False)
     if hasattr(message.author, "display_avatar"):
