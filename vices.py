@@ -42,7 +42,7 @@ ITEMS = {
             "relief": 3, "rebound": 2,
             "flavors": ["Blue Razz Lemonade", "Strawberry Kiwi", "Peach Ice", "Cola Ice", "Pink Lemonade"],
             "blurb": "cooldowns 12% shorter for 25m. every middle schooler's first"},
-    "lostmary": {"kind": "vape", "habit": "nicotine", "price": 220, "label": "Lost Molly MO5K", "emoji": "💨",
+    "lostmary": {"kind": "vape", "habit": "nicotine", "price": 220, "label": "Lost Mary MO5000", "emoji": "💨",
                  "effect": "cd", "power": 0.14, "mins": 30, "addict": 4, "strain": 5, "lungs": 1.4,
                  "relief": 3, "rebound": 2,
                  "flavors": ["Blueberry Ice", "Triple Mango", "Grape Jelly", "Cotton Candy", "Kiwi Passion Fruit Guava"],
@@ -57,7 +57,7 @@ ITEMS = {
              "relief": 4, "rebound": 3,
              "flavors": ["Virginia Tobacco", "Menthol", "Mango", "Creme Brulee"],
              "blurb": "cooldowns 18% shorter for 30m. salt nic, way more per hit. you'll be hooked by friday"},
-    "pouch": {"kind": "pouch", "habit": "nicotine", "price": 180, "label": "Nic Pouches", "emoji": "🫧",
+    "pouch": {"kind": "pouch", "habit": "nicotine", "price": 180, "label": "Pouches", "emoji": "🫧",
               "effect": "cd", "power": 0.12, "mins": 25, "addict": 6, "strain": 3, "relief": 3, "rebound": 2,
               "blurb": "cooldowns 12% shorter for 25m. no smoke, no smell, gums slowly giving up"},
     "dbol": {"kind": "roids", "habit": "drug", "price": 1400, "label": "Dianabol 50mg", "emoji": "💪",
@@ -69,18 +69,58 @@ ITEMS = {
     "tren": {"kind": "roids", "habit": "drug", "price": 2500, "label": "Tren Ace 100", "emoji": "💉",
              "effect": "luck", "power": 0.10, "mins": 90, "addict": 6, "strain": 45, "liver": 2, "rebound": 8,
              "blurb": "+10% on /crime and /rob for 90m. the roid rage is free, and your stress comes back way worse"},
-    "patch": {"kind": "patch", "habit": None, "price": 300, "label": "Nic Patch", "emoji": "🩹",
+    "patch": {"kind": "patch", "habit": None, "price": 300, "label": "The Patch", "emoji": "🩹",
               "effect": None, "power": 0, "mins": 360, "addict": 0, "strain": 0, "quit": "nicotine", "cut": 12,
               "blurb": "no nic fits for 6h and your nicotine habit drops by 12. the boring way to quit, and it works"},
+    "burner": {"kind": "misc", "price": 1500, "label": "Burner Phone", "emoji": "📱",
+               "effect": "luck", "power": 0.05, "mins": 120,
+               "blurb": "nobody knows who owns it. +5% on /crime and /rob for 2h"},
+    "shades": {"kind": "misc", "price": 40, "label": "Cheap Sunglasses", "emoji": "🕶️",
+               "effect": "beg", "power": 0.10, "mins": 60,
+               "blurb": "$4 of questionable fashion. +10% from /beg for 1h"},
+    "chain": {"kind": "misc", "price": 300, "label": "Fake Gold Chain", "emoji": "📿",
+              "effect": "luck", "power": 0.02, "mins": 60,
+              "blurb": "looks expensive from a distance. +2% success for 1h"},
+    "watch": {"kind": "misc", "price": 800, "label": "Stolen Watch", "emoji": "⌚",
+              "effect": "earn", "power": 0.05, "mins": 90,
+              "blurb": "probably still has someone's initials. +5% earnings for 90m"},
+    "lotto": {"kind": "misc", "price": 100, "label": "Lottery Ticket", "emoji": "🎟️", "instant": "lotto",
+              "blurb": "your retirement plan, apparently. scratch it and find out"},
+    "giftcard": {"kind": "misc", "price": 2, "label": "Expired Gift Card", "emoji": "💳", "instant": "giftcard",
+                 "blurb": "$2.13. take it or leave it. sometimes the register still takes it"},
+    "cologne": {"kind": "misc", "price": 150, "label": "Knockoff Cologne", "emoji": "🧴",
+                "effect": "beg", "power": 0.15, "mins": 45,
+                "blurb": "smells vaguely familiar. +15% from /beg for 45m"},
+    "ring": {"kind": "misc", "price": 1200, "label": "Pawn Shop Ring", "emoji": "💍", "takeback": 0.10,
+             "effect": "luck", "power": 0.03, "mins": 120,
+             "blurb": "the previous owner wants it back. +3% success for 2h, if they don't find you first"},
+    "mystery": {"kind": "misc", "price": 500, "label": "Mystery Box", "emoji": "📦", "instant": "mystery",
+                "blurb": "could be anything. probably disappointing"},
+    "lighter": {"kind": "misc", "price": 20, "label": "Bent Lighter", "emoji": "🔥", "flaky": 0.5,
+                "effect": "cd", "power": 0.05, "mins": 30,
+                "blurb": "works when it feels like it. cooldowns 5% shorter for 30m when it does"},
+    "coffee": {"kind": "misc", "price": 30, "label": "Gas Station Coffee", "emoji": "☕",
+               "effect": "cd", "power": 0.08, "mins": 30, "strain": 3,
+               "blurb": "technically coffee. cooldowns 8% shorter for 30m"},
+    "flip": {"kind": "misc", "price": 250, "label": "Old Flip Phone", "emoji": "📞",
+             "effect": "earn", "power": 0.03, "mins": 120,
+             "blurb": "somehow still has reception. +3% earnings for 2h, the boss can actually reach you"},
 }
+LOTTO = [(0.005, 25_000), (0.05, 1_000), (0.25, 150)]
+GIFTCARD_WORKS = 0.4
+GIFTCARD_PAY = 25
+MYSTERY_CHIPS = (0, 1200)
+MYSTERY_ITEM = 0.35
 OLD_KEYS = {"neon_dust": "frost", "lucky_pills": "overdrive", "rush_gum": "jitter", "beer": "lager"}
 OLD_LABELS = {"blue_dream": "frost", "jolt_gum": "jitter", "blue_razz": "vape", "addy": "jitter", "adderall": "jitter",
-              "geek_bar": "vape", "geek": "vape", "elf_bar": "elf", "lost_mary": "lostmary", "juul": "jewl", "breeze": "breeze",
+              "geek_bar": "vape", "geek": "vape", "elf_bar": "elf", "lost_mary": "lostmary", "lost_molly": "lostmary", "lost_molly_mo5k": "lostmary", "nic_pouches": "pouch", "nic_patch": "patch",
+              "sunglasses": "shades", "chain": "chain", "watch": "watch", "lottery": "lotto", "ticket": "lotto", "gift_card": "giftcard",
+              "box": "mystery", "lighter": "lighter", "coffee": "coffee", "flip_phone": "flip", "burner_phone": "burner", "phone": "burner",  "juul": "jewl", "breeze": "breeze",
               "dianabol": "dbol", "trenbolone": "tren", "testosterone": "test", "roids": "test", "steroids": "test", "blue_static": "frost", "grindset_pills": "overdrive", "twitch_gum": "jitter", "gas_station_mushrooms": "shrooms", "couch_lock_kush": "kush", "gas_station_lager": "lager", "bottom_shelf_whiskey": "whiskey", "corner_store_cigar": "cigar", "blue_razz_vape": "vape", "lip_pillows": "pouch", "nicotine_patch": "patch", "weed": "kush", "pouches": "pouch", "nic_pouch": "pouch",
               "cheap_lager": "lager", "static": "frost", "pills": "overdrive", "gum": "jitter", "loosie": "cigarette",
               "smoke": "cigarette", "cig": "cigarette", "booze": "whiskey", "beer": "lager"}
-KIND_WAIT = {"drug": 600, "roids": 1800, "weed": 300, "alcohol": 180, "smoke": 120, "vape": 120, "pouch": 90, "patch": 3600}
-KIND_LABEL = {"drug": "pills and powder", "roids": "the gear", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
+KIND_WAIT = {"misc": 0, "drug": 600, "roids": 1800, "weed": 300, "alcohol": 180, "smoke": 120, "vape": 120, "pouch": 90, "patch": 3600}
+KIND_LABEL = {"misc": "that", "drug": "pills and powder", "roids": "the gear", "weed": "the bong", "alcohol": "the bottle", "smoke": "a smoke", "vape": "the vape",
               "pouch": "another pouch", "patch": "a new patch"}
 TOLERANCE_AT = 250
 TOLERANCE_FLOOR = 0.6
@@ -338,7 +378,9 @@ def liver_extra(v, now):
 def preview(a, item, now=None):
     now = now or time.time()
     v = tick(a, now)
-    return risk(v["strain"] + ITEMS[item]["strain"], liver_extra(v, now))
+    if ITEMS[item]["kind"] == "misc":
+        return 0
+    return risk(v["strain"] + ITEMS[item].get("strain", 0), liver_extra(v, now))
 
 
 def check_use(a, item, now=None):
@@ -346,7 +388,7 @@ def check_use(a, item, now=None):
     v = tick(a, now)
     if v["dead_until"] > now:
         return "you're dead. corpses don't party"
-    if v["rehab_until"] > now:
+    if v["rehab_until"] > now and ITEMS[item]["kind"] != "misc":
         return f"you're in rehab for another {int((v['rehab_until'] - now) // 60) + 1}m. drink your apple juice"
     if v["inv"].get(item, 0) <= 0:
         return f"you don't have any {ITEMS[item]['label']}. your guy's at `/vice buy`"
@@ -370,6 +412,8 @@ def use(a, item, now=None, roll=None):
     if v["inv"][item] <= 0:
         v["inv"].pop(item)
     v["last"][it["kind"]] = now
+    if it["kind"] == "misc":
+        return misc_use(a, v, item, it, now, roll)
     if it.get("quit"):
         h = it["quit"]
         v["addict"][h] = max(0.0, v["addict"][h] - it["cut"])
@@ -411,6 +455,50 @@ def use(a, item, now=None, roll=None):
     elif p and roll < p:
         out["overdose"] = True
         out["lost"] = kill(a, "overdose", now)
+    return out
+
+
+def misc_use(a, v, item, it, now, roll=None):
+    roll = random.random() if roll is None else roll
+    out = {"item": item, "risk": 0, "power": 0, "misc": True}
+    kind = it.get("instant")
+    if kind == "lotto":
+        won = 0
+        for p, amt in LOTTO:
+            if roll < p:
+                won = amt
+                break
+        a["bal"] = a.get("bal", 0) + won
+        out["won"] = won
+        return out
+    if kind == "giftcard":
+        won = GIFTCARD_PAY if roll < GIFTCARD_WORKS else 0
+        a["bal"] = a.get("bal", 0) + won
+        out["won"] = won
+        return out
+    if kind == "mystery":
+        if roll < MYSTERY_ITEM:
+            pool = [k for k, x in ITEMS.items() if x["kind"] != "misc" and x["price"] <= 1500]
+            got = random.choice(pool)
+            v["inv"][got] = v["inv"].get(got, 0) + 1
+            out["got_item"] = got
+        else:
+            won = random.randint(*MYSTERY_CHIPS)
+            a["bal"] = a.get("bal", 0) + won
+            out["won"] = won
+        return out
+    if it.get("flaky") and roll < it["flaky"]:
+        out["dud"] = True
+        return out
+    if it.get("takeback") and roll > 1 - it["takeback"]:
+        out["taken"] = True
+        return out
+    if it.get("strain"):
+        v["strain"] += it["strain"]
+    v["effects"] = [e for e in v["effects"] if e.get("src") != item]
+    v["effects"].append({"src": item, "label": it["label"], "effect": it["effect"], "power": it["power"],
+                         "until": now + it["mins"] * 60})
+    out["power"] = it["power"]
     return out
 
 

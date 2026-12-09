@@ -1,4 +1,12 @@
 ENTRIES = [
+    {"at": "2026-12-08.07", "title": "the back counter", "lines": [
+        "the Back Room has a back counter now: Burner Phone, Cheap Sunglasses, Fake Gold Chain, Stolen Watch, Lottery Ticket, Expired Gift Card, Knockoff Cologne, Pawn Shop Ring, Mystery Box, Bent Lighter, Gas Station Coffee and Old Flip Phone",
+        "no habits, no hangovers. small boosts to crime, begging, earnings or cooldowns, and you can use them even in rehab",
+        "scratch a Lottery Ticket for up to 25,000, open a Mystery Box for chips or a random item, or try your luck with an Expired Gift Card",
+        "the Bent Lighter doesn't always light, and the Pawn Shop Ring's old owner might take it back",
+        "renamed: Lost Molly is now Lost Mary MO5000, Nic Pouches are Pouches and the Nic Patch is The Patch. vapes are under disposables now",
+        "`/vice buy` and `/vice use` search as you type now, so the whole shop fits",
+    ]},
     {"at": "2026-12-08.06", "title": "new stock in the Back Room", "lines": [
         "the vape shop got a real lineup: Breezy Pro, Elf Stick BC5000, Lost Molly MO5K, Geek Puff Pulse and Jewl Pod. cheaper ones are weaker, the Jewl hooks you fastest",
         "every vape comes in flavors now. pick one with `/vice buy` (it autocompletes) or get whatever's on the shelf",

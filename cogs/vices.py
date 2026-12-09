@@ -16,7 +16,11 @@ ALLOW = {"mind", "therapy", "rest", "meds", "partner", "relationship", "help", "
          "Report Message", "close-ticket", "leaderboard", "rank", "levels", "games", "achievements",
          "inventory", "shop", "vshop", "collection"}
 STAFF_TOPS = {"mod", "casino", "admin", "owner", "setup"}
-ITEM_CHOICES = [discord.OptionChoice(name=v["label"], value=k) for k, v in vx.ITEMS.items()]
+async def item_auto(ctx):
+    t = (ctx.value or "").lower()
+    out = [discord.OptionChoice(name=f"{it['label']} · {it['price']:,}", value=k) for k, it in vx.ITEMS.items()
+           if not t or t in it["label"].lower() or t in k]
+    return out[:25]
 HABIT_ICON = {"drug": "💊", "alcohol": "🍺", "nicotine": "🚬"}
 
 
@@ -168,7 +172,7 @@ class Vices(commands.Cog):
                                       "everything builds a habit, and quitting cold means withdrawal. booze eats your liver, "
                                       "smokes eat your lungs, and if you go too hard too fast you wake up in the hospital.")
         for kind, label in (("drug", "💊 pills & powder"), ("roids", "💉 gear"), ("weed", "🌿 weed"), ("alcohol", "🍺 liquor"), ("smoke", "🚬 cigarettes"),
-                            ("vape", "💨 vape shop"), ("pouch", "🫧 nicotine"), ("patch", "🩹 getting clean")):
+                            ("vape", "💨 disposables"), ("pouch", "🫧 nicotine"), ("patch", "🩹 quitting"), ("misc", "🛒 back counter")):
             lines = []
             for key, it in vx.ITEMS.items():
                 if it["kind"] != kind:
@@ -178,12 +182,12 @@ class Vices(commands.Cog):
                     cost.append("liver")
                 if it.get("lungs"):
                     cost.append("lungs")
-                if it["strain"] >= 25:
+                if it.get("strain", 0) >= 25:
                     cost.append("hits hard")
                 lines.append(f"{it['emoji']} **{it['label']}** · {self.kit.chips(it['price'])}\n"
                              f"╰ {it['blurb']}" + (f" · *costs you: {', '.join(cost)}*" if cost else "")
                              + (f"\n╰ *{' · '.join(it['flavors'])}*" if it.get("flavors") else ""))
-            name = f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself"
+            name = f"{label} · one every {vx.KIND_WAIT[kind] // 60}m, pace yourself" if vx.KIND_WAIT[kind] else f"{label} · no habit, no wait"
             chunk = []
             for ln in lines:
                 if chunk and len("\n".join(chunk + [ln])) > 1024:
@@ -244,7 +248,7 @@ class Vices(commands.Cog):
             out.update(vx.use(a, item))
             out["bal"] = a["bal"]
             v = vx.get(a)
-            out["addict"] = v["addict"].get(vx.ITEMS[item]["habit"] or "nicotine", 0)
+            out["addict"] = v["addict"].get(vx.ITEMS[item].get("habit") or "nicotine", 0)
             out["organs"] = dict(v["organs"])
             out["flav"] = vx.flavor_of(a, item)
         await self.kit.with_account(space, member, fn)
@@ -263,6 +267,8 @@ class Vices(commands.Cog):
             return (f"🚑 one more **{it['label']}** was one too many. you hit the floor and woke up in the ER. "
                     f"you're out for **{fmt_left(vx.DEATH_SECS)}**, and the ambulance ride alone cost {self.kit.chips(out['lost'])}.\n"
                     f"if you have friends, they can `/revive` you sooner.")
+        if out.get("misc"):
+            return self.misc_line(it, out)
         if out.get("patch"):
             return (f"{it['emoji']} patch is on. no nic fits for {it['mins'] // 60}h, and your nicotine habit is down to "
                     f"**{int(out['addict'])}**. keep going, it gets easier")
@@ -287,6 +293,31 @@ class Vices(commands.Cog):
         elif it.get("lungs") and out["organs"]["lungs"] < 60:
             lines.append("🫁 you cough like a 70-year-old trucker now. everything takes longer")
         return "\n".join(lines)
+
+    def misc_line(self, it, out):
+        e, lab = it["emoji"], it["label"]
+        if it.get("instant") == "lotto":
+            if out["won"] >= 20_000:
+                return f"{e} **JACKPOT.** you scratched off {self.kit.chips(out['won'])}. quit your job. don't actually"
+            if out["won"]:
+                return f"{e} you scratched off {self.kit.chips(out['won'])}. not retirement money, but it's something"
+            return f"{e} nothing. you scratched it so hard you went through the cardboard"
+        if it.get("instant") == "giftcard":
+            if out["won"]:
+                return f"{e} the cashier didn't even look. it went through for {self.kit.chips(out['won'])}"
+            return f"{e} \"this card expired in 2019, sir.\" the line behind you saw everything"
+        if it.get("instant") == "mystery":
+            if out.get("got_item"):
+                g = vx.ITEMS[out["got_item"]]
+                return f"{e} you tore it open and found a {g['emoji']} **{g['label']}**. it's in your stash now"
+            if out.get("won"):
+                return f"{e} under three layers of packing peanuts: {self.kit.chips(out['won'])}"
+            return f"{e} it's a brick. somebody put a brick in a box and sold it to you"
+        if out.get("dud"):
+            return f"{e} *click. click. click.* the **{lab}** isn't feeling it today"
+        if out.get("taken"):
+            return f"{e} a guy recognized the **{lab}** on your hand and took it back. you didn't argue"
+        return f"{e} **{lab}**: {it['blurb']}."
 
     async def _use(self, ctx, item):
         space = self.c.get_space(ctx)
@@ -480,13 +511,13 @@ class Vices(commands.Cog):
         await self._shop(ctx)
 
     @vice.command(name="buy", description="buy something you shouldn't")
-    async def buy(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES),
+    async def buy(self, ctx, item: Option(str, "what", autocomplete=item_auto),
                   amount: Option(int, "how many (1-20)", min_value=1, max_value=20, required=False) = 1,
                   flavor: Option(str, "vape flavor", required=False, autocomplete=flavor_auto) = None):
         await self._buy(ctx, item, amount, flavor)
 
     @vice.command(name="use", description="hit something from your stash")
-    async def use(self, ctx, item: Option(str, "what", choices=ITEM_CHOICES)):
+    async def use(self, ctx, item: Option(str, "what", autocomplete=item_auto)):
         await self._use(ctx, item)
 
     @vice.command(name="status", description="your habits, liver, lungs and whether you're dead")
