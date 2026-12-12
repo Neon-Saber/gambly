@@ -99,7 +99,7 @@ def site_context():
         "operator": operator,
         "legal_pages": LEGAL_PAGES,
         "legal_updated": LEGAL_UPDATED,
-        "asset_v": "g6",
+        "asset_v": "g7",
     }
 
 
