@@ -454,15 +454,10 @@ if not intents.members:
 
 
 def get_prefix(bot_, message):
-    p = "!"
-    if message.guild:
-        p = get_guild_cfg(loadCfg(), message.guild).get("prefix", "!")
-    return commands.when_mentioned_or(p)(bot_, message)
+    return commands.when_mentioned(bot_, message)
 
 
 def typed_prefix(guild=None):
-    if CONTENT_OK:
-        return get_guild_cfg(loadCfg(), guild).get("prefix", "!") if guild else "!"
     return f"@{bot.user.name} " if bot.user else "@Gambly "
 
 
@@ -1276,8 +1271,7 @@ def help_page(key, prefix="!", cats=None, in_dm=False):
     e = discord.Embed(title=f"{emoji} {label}", color=0xFF6AD5)
     if key == "home":
         e.description = ("hit a button, pick your poison\n\n"
-                         + ((f"prefix here is `{prefix}`, slash commands work too\n" if CONTENT_OK else
-                             f"use slash commands, or @ me first like `{prefix}work`\n") if not in_dm else
+                         + (f"use slash commands, or @ me first like `{prefix}work`\n" if not in_dm else
                             "you're playing on the personal app. this wallet is separate from the main server's, "
                             "and the social, levels and staff stuff only works over there\n")
                          + "amounts take `250`, `15k`, `1.5m` or `all`\n\n"
@@ -4533,17 +4527,11 @@ async def do_setprefix(ctx, prefix):
     if not is_manager(ctx.author, ctx.guild):
         await reply(ctx, content="pit bosses only", ephemeral=True)
         return
-    if len(prefix) > 3:
-        await reply(ctx, content="3 characters max. like ! or ? or .", ephemeral=True)
-        return
-    all_cfg = loadCfg()
-    g = get_guild_cfg(all_cfg, ctx.guild)
-    g["prefix"] = prefix
-    saveCfg(all_cfg)
-    await reply(ctx, content=f"prefix is `{prefix}` now. slash commands don't care either way")
+    await reply(ctx, content=f"there's no prefix to change anymore. typed commands start with an @ now, like `{typed_prefix(ctx.guild)}work`, "
+                             f"and every command is a slash command too", ephemeral=True)
 
 
-@bot.slash_command(name="setprefix", description="staff: change the ! prefix")
+@bot.slash_command(name="setprefix", description="staff: typed commands use @Gambly now")
 async def setprefix(ctx, prefix: Option(str, "like ! ? or .")):
     await do_setprefix(ctx, prefix)
 

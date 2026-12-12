@@ -250,7 +250,7 @@ class Staff(commands.Cog):
         if await gate(ctx, "setannounce"):
             await self.c.do_setannounce(ctx, channel)
 
-    @admin.command(name="prefix", description="change the ! prefix")
+    @admin.command(name="prefix", description="typed commands use @Gambly now")
     async def setprefix(self, ctx, prefix: Option(str, "like ! ? or .")):
         if await gate(ctx, "setprefix"):
             await self.c.do_setprefix(ctx, prefix)

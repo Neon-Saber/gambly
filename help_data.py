@@ -35,7 +35,7 @@ HELP_TEXT = (
     "`allin <red/black/green>` · `blackjack <amt>` · `war <amt>` · `hilo <amt>` · `crash <amt> <x>` · `mines <amt> [mines]` · "
     "`plinko <amt>` · `horserace <amt> <horse>` · `scratch` · `wheel <amt>` · `keno <amt> <numbers>` · "
     "`baccarat <amt> <player/banker/tie>` · `rps <amt> <pick>` · `ladder <amt> <1-6>`\n\n"
-    "**/play games** (or just `!<game>`)\n"
+    "**/play games** (or `@Gambly <game>`)\n"
     "cups · dragontiger · sicbo · sevens · revolver · chests · diceduel · cardguess · target · craps · threecard · "
     "bingo · towers · balloon · videopoker · rocket · penalty · doors - `/games` shows what each one pays\n"
     "amounts take `250`, `15k`, `1.5m` or `all`. most games have their own table, the bot will tell you where\n\n"

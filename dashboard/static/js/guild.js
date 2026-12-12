@@ -516,10 +516,8 @@ RENDER.economy = async function () {
   el.innerHTML = head('house rules', 'how the money moves in this server.')
     + `<div class="cols">
       <form class="slip" id="eco-basic" novalidate><span class="pip" aria-hidden="true">♠</span>
-        <h2>the basics</h2><p class="hint">who runs the cage and how commands start.</p>
+        <h2>the basics</h2><p class="hint">who runs the cage. commands are slash commands, or typed after an @ mention of ${esc(BOT)}.</p>
         <div class="fields" style="grid-template-columns:1fr">
-          <div class="field"><label for="s-prefix">command prefix</label><input type="text" id="s-prefix" maxlength="3" value="${esc(STATE.prefix)}">
-            <span class="hint">for <code>!</code> commands. 1 to 3 characters, no spaces.</span></div>
           <div class="field"><label for="s-manager-role">manager role (the older system)</label><select id="s-manager-role"></select>
             <span class="hint">people with this can manage chips. the Dealer rank on Staff &amp; roles does the same.</span></div>
         </div>
@@ -563,11 +561,9 @@ RENDER.economy = async function () {
   });
   bindForm($('eco-basic'), {
     key: 'eco-basic',
-    validate: () => setErr($('s-prefix'), /^\S{1,3}$/.test($('s-prefix').value) ? '' : '1 to 3 characters, no spaces'),
     save: async () => {
-      const a = await apiPost(`/api/guild/${GID}/prefix`, { prefix: $('s-prefix').value });
-      const b = a && await apiPost(`/api/guild/${GID}/manager_role`, { role_id: $('s-manager-role').value || null });
-      if (a && b) { toast('basics saved', 'ok'); refresh(); return true; }
+      const b = await apiPost(`/api/guild/${GID}/manager_role`, { role_id: $('s-manager-role').value || null });
+      if (b) { toast('basics saved', 'ok'); refresh(); return true; }
       return false;
     },
   });

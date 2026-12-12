@@ -1,4 +1,9 @@
 ENTRIES = [
+    {"at": "2026-12-12.01", "title": "typed commands start with an @ now", "lines": [
+        "the `!` prefix is gone. type commands after an @ of the bot instead, like `@Gambly work` or `@Gambly gang war HDLM`",
+        "every command is still a slash command, so `/work` and `/gang war` work exactly the same",
+        "setting a prefix doesn't do anything anymore since there's no prefix to set",
+    ]},
     {"at": "2026-12-08.07", "title": "the back counter", "lines": [
         "the Back Room has a back counter now: Burner Phone, Cheap Sunglasses, Fake Gold Chain, Stolen Watch, Lottery Ticket, Expired Gift Card, Knockoff Cologne, Pawn Shop Ring, Mystery Box, Bent Lighter, Gas Station Coffee and Old Flip Phone",
         "no habits, no hangovers. small boosts to crime, begging, earnings or cooldowns, and you can use them even in rehab",

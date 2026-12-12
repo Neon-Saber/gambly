@@ -138,12 +138,16 @@ class Automod(commands.Cog):
         return v
 
     def looks_like_cmd(self, message):
-        p = self.gcfg(message.guild).get("prefix", "!") or "!"
         t = (message.content or "").lstrip()
-        if not t.startswith(p) and not (self.bot.user and t.startswith((f"<@{self.bot.user.id}>", f"<@!{self.bot.user.id}>"))):
+        if t.startswith("!") and len(t) > 1:
+            return self.bot.get_command(t[1:].split()[0].lower()) is not None
+        if not self.bot.user:
             return False
-        word = t[len(p):].split()[0].lower() if t.startswith(p) and len(t) > len(p) else ""
-        return not word or self.bot.get_command(word) is not None
+        for m in (f"<@{self.bot.user.id}>", f"<@!{self.bot.user.id}>"):
+            if t.startswith(m):
+                rest = t[len(m):].split()
+                return not rest or self.bot.get_command(rest[0].lower()) is not None
+        return False
 
     async def alert(self, guild, title, member, channel, why, content, extra=None):
         e = embeds.mod_action_embed(f"🛡️ automod: {title}", member, guild.me, why, embeds.COLOR_SEVERE, extra)
