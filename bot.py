@@ -39,6 +39,8 @@ TOKEN = os.getenv("DISCORD_TOKEN", "PUT_YOUR_BOT_TOKEN_HERE")
 # Moderation & Logging tab is the source of truth, live, no restart needed.
 GUILD_ID = os.getenv("GUILD_ID", "").strip()
 GUILD_ID = int(GUILD_ID) if GUILD_ID.isdigit() else None
+OWNERS = {int(i) for i in os.getenv("BOT_ADMIN_IDS", "").replace(" ", "").split(",") if i.isdigit()}
+_owners_loaded = False
 
 # economy numbers - been tweaking these since testing on my server, ppl kept
 # hitting the daily too easy so bumped the cooldown back up
@@ -1078,6 +1080,14 @@ async def _register_ids():
             remote += await bot.http.get_guild_commands(bot.application_id, GUILD_ID)
         except Exception as e:
             print(f"couldn't fetch server commands: {e}")
+        extra = []
+        for gid in kept_servers():
+            if bot.get_guild(int(gid)) is None:
+                continue
+            try:
+                extra += await bot.http.get_guild_commands(bot.application_id, int(gid))
+            except Exception as e:
+                print(f"couldn't fetch commands for {gid}: {e}")
     n = 0
     for r in remote:
         c = local.get(r["name"])
@@ -1085,6 +1095,10 @@ async def _register_ids():
             c.id = int(r["id"])
             bot._application_commands[c.id] = c
             n += 1
+    for r in (extra if GUILD_ID else []):
+        c = local.get(r["name"])
+        if c is not None:
+            bot._application_commands[int(r["id"])] = c
     print(f"linked {n} commands")
 
 
@@ -1098,6 +1112,14 @@ async def sync_everything(force=False):
                                                      [c.to_dict() for c in bot.pending_application_commands if c.guild_ids])
         else:
             await _sync_commands_incrementally(guild_h, old_guild)
+    if GUILD_ID and (force or guild_h != old_guild):
+        for gid in kept_servers():
+            if bot.get_guild(int(gid)) is None:
+                continue
+            try:
+                await sync_server(int(gid))
+            except Exception as e:
+                print(f"couldn't sync commands to {gid}: {e}")
     if force or global_h != old_global:
         print(f"syncing {len(global_h)} personal-app commands (can take a few minutes to show up everywhere)...")
         await bot.http.bulk_upsert_global_commands(bot.application_id,
@@ -1120,21 +1142,98 @@ async def on_connect():
     await _register_ids()
 
 
+def kept_servers():
+    d = store.load("servers", {})
+    return d if isinstance(d, dict) else {}
+
+
+def keep_server(guild, by):
+    d = kept_servers()
+    d[str(guild.id)] = {"name": guild.name, "by": str(by), "at": int(time.time())}
+    store.save("servers", d)
+
+
+def forget_server(gid):
+    d = kept_servers()
+    if d.pop(str(gid), None) is not None:
+        store.save("servers", d)
+
+
+def allowed_here(guild, kept=None):
+    if not GUILD_ID or guild.id == GUILD_ID:
+        return True
+    return str(guild.id) in (kept if kept is not None else kept_servers())
+
+
+async def load_owners():
+    global _owners_loaded
+    if _owners_loaded:
+        return
+    try:
+        info = await bot.application_info()
+        if info.team:
+            OWNERS.update(m.id for m in info.team.members)
+        elif info.owner:
+            OWNERS.add(info.owner.id)
+        _owners_loaded = True
+    except discord.HTTPException as e:
+        print(f"couldn't look up the app owner: {e}")
+
+
+async def who_added(guild):
+    for wait in (0, 3, 6):
+        if wait:
+            await asyncio.sleep(wait)
+        try:
+            async for e in guild.audit_logs(limit=10, action=discord.AuditLogAction.bot_add):
+                if e.target and e.target.id == bot.user.id and e.user:
+                    return e.user.id
+        except discord.Forbidden:
+            return "no audit log"
+        except discord.HTTPException:
+            pass
+    return None
+
+
+async def sync_server(gid):
+    await bot.http.bulk_upsert_guild_command(bot.application_id, gid,
+                                             [c.to_dict() for c in bot.pending_application_commands if c.guild_ids])
+
+
 @bot.event
 async def on_guild_join(guild):
-    if GUILD_ID and guild.id != GUILD_ID:
-        print(f"joined '{guild.name}' ({guild.id}) but it's not GUILD_ID - leaving")
-        try:
-            await guild.leave()
-        except discord.HTTPException as e:
-            print(f"couldn't leave {guild.id}: {e}")
-        return
+    if not allowed_here(guild):
+        await load_owners()
+        by = await who_added(guild)
+        if isinstance(by, int) and by in OWNERS:
+            keep_server(guild, by)
+            print(f"joined '{guild.name}' ({guild.id}), added by the owner - keeping it")
+        elif guild.owner_id in OWNERS:
+            keep_server(guild, guild.owner_id)
+            print(f"joined '{guild.name}' ({guild.id}), it's the owner's server - keeping it")
+        else:
+            why = "couldn't read the audit log to see who added me" if by == "no audit log" else f"added by {by or 'someone unknown'}"
+            print(f"joined '{guild.name}' ({guild.id}) but {why} - leaving")
+            try:
+                await guild.leave()
+            except discord.HTTPException as e:
+                print(f"couldn't leave {guild.id}: {e}")
+            return
     print(f"joined {guild.name}, syncing commands")
     try:
-        await sync_everything(force=True)
+        if GUILD_ID and guild.id != GUILD_ID:
+            await sync_server(guild.id)
+        else:
+            await sync_everything(force=True)
         await _register_ids()
     except Exception as e:
         print(f"sync after join failed: {e}")
+
+
+@bot.event
+async def on_guild_remove(guild):
+    if GUILD_ID and guild.id != GUILD_ID:
+        forget_server(guild.id)
 
 
 @bot.event
@@ -1158,8 +1257,9 @@ async def on_ready():
     # server. covers someone accepting an invite link that got shared/leaked,
     # or the bot being re-added somewhere by mistake.
     if GUILD_ID:
+        kept = kept_servers()
         for g in list(bot.guilds):
-            if g.id != GUILD_ID:
+            if not allowed_here(g, kept):
                 print(f"not configured for '{g.name}' ({g.id}) - leaving")
                 try:
                     await g.leave()

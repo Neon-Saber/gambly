@@ -293,9 +293,10 @@ def bot_admin_home():
 def _invite_url():
     client_id = os.getenv("DISCORD_CLIENT_ID", "")
     perms = os.getenv("DISCORD_BOT_PERMISSIONS", "1376805842006")
+    perms = str(int(perms) | 128) if perms.isdigit() else perms
     guild_id = os.getenv("GUILD_ID", "").strip()
     params = {"client_id": client_id, "scope": "bot applications.commands", "permissions": perms}
-    if guild_id:
+    if guild_id and not is_bot_admin():
         # Locks the install to this one server: Discord pre-selects it and
         # greys out the server picker so it can't be added anywhere else.
         params["guild_id"] = guild_id
